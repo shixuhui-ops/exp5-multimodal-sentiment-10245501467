@@ -30,9 +30,11 @@ FILES = [
     Path("run_probability_ensemble.py"),
     Path("run_ensemble_oof_cv.py"),
     Path("run_nested_ensemble_oof.py"),
+    Path("run_bootstrap_ci.py"),
     Path("artifacts/probability_ensemble_results.json"),
     Path("artifacts/ensemble_oof_cv_results.json"),
     Path("artifacts/nested_ensemble_oof_results.json"),
+    Path("artifacts/bootstrap_ci_results.json"),
     Path("artifacts/probability_ensemble_validation.csv"),
     Path("artifacts/validation_results.json"),
 ]

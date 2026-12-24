@@ -84,9 +84,13 @@ def main():
         fold_results.append({"repeat": repeat+1, "fold": split_no % args.folds + 1, "models": current})
         for name, p in probs.items(): repeat_buffers[repeat][name].extend(p.tolist())
         repeat_buffers[repeat]["gold"].extend(gold.tolist())
+    prediction_blocks = []
     for r, buf in enumerate(repeat_buffers, 1):
         gold = np.asarray(buf.pop("gold")); probs = {k: np.asarray(v) for k, v in buf.items()}
         repeat_results.append({"repeat": r, "models": evaluate_split(gold, probs)})
+        prediction_blocks.append({"repeat": r, "gold": gold.tolist(),
+                                  "ocr_clip": np.asarray(LABELS)[probs["ocr_clip"].argmax(1)].tolist(),
+                                  "ensemble": np.asarray(LABELS)[probs["ensemble"].argmax(1)].tolist()})
     summary = {}
     for name in ("text_ocr", "clip_late", "ocr_clip", "ensemble"):
         vals = np.asarray([x["models"][name]["macro_f1"] for x in repeat_results])
@@ -96,7 +100,8 @@ def main():
                          "accuracy_std": float(np.std([x["models"][name]["accuracy"] for x in repeat_results], ddof=1))}
     result = {"seed": args.seed, "folds": args.folds, "repeats": args.repeats,
               "ensemble_weights": {"text_ocr": .25, "clip_late": .25, "ocr_clip": .5, "neutral_boost": 1.05},
-              "summary": summary, "repeats_detail": repeat_results, "fold_detail": fold_results}
+              "summary": summary, "repeats_detail": repeat_results, "fold_detail": fold_results,
+              "prediction_blocks": prediction_blocks}
     (out / "ensemble_oof_cv_results.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
     print(json.dumps({"summary": summary}, indent=2), flush=True)
 
