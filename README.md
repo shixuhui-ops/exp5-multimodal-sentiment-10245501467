@@ -87,6 +87,8 @@ python package_submission.py
 
 `run_probability_ensemble.py` 在同一验证划分上融合文本+OCR、CLIP 晚期融合、OCR+CLIP 和图像单模态概率，并报告 OCR 有文字/无文字子组结果。最终权重、指标和分组分析写入 `artifacts/probability_ensemble_results.json`。
 
+`run_ensemble_oof_cv.py` 用 3 次重复、每次 5 折的外层 OOF 预测评估集成稳定性。每个样本的外层预测来自没有见过该样本的模型，结果写入 `artifacts/ensemble_oof_cv_results.json`。
+
 ## 当前验证结果
 
 固定划分下，传统清洗文本、图像单模态、早期融合和晚期融合的 macro-F1 分别为 0.5643、0.3662、0.5688 和 0.5735。CLIP 文本、图像、早期融合、晚期融合分别为 0.5889、0.6085、0.6343 和 0.6472；neutral 概率乘以 1.10 后为 0.6533。OOF 动态门控加 neutral 1.05 校准取得 **0.6546 macro-F1、0.7375 accuracy**。加入图文余弦相似度后，同一验证划分指标持平；重复交叉验证 macro-F1 均值从 0.64472 变为 0.64476，变化很小。最终测试预测使用加入相似度的门控。BLIP 图像描述单模态、描述+原文和晚期融合分别为 0.5010、0.6004 和 0.6164。CLIP 零样本图像提示为 0.3202。图像增强的传统早期融合为 0.5624，未改善 macro-F1。
