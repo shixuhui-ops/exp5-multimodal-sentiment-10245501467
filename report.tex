@@ -1,17 +1,46 @@
-\documentclass[UTF8,a4paper,11pt,fontset=fandol]{ctexart}
-\usepackage[margin=1.55cm,headheight=14pt]{geometry}
-\usepackage{amsmath,booktabs,graphicx,hyperref,array}
+\documentclass[UTF8,a4paper,12pt,fontset=fandol]{ctexart}
+\usepackage{fontspec}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{geometry}
+\usepackage{setspace}
 \usepackage{fancyhdr}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{caption}
+\usepackage{array}
+\geometry{a4paper,left=1.2cm,right=1cm,top=2.5cm,bottom=2.4cm}
+\setmainfont{TeX Gyre Termes}
+\AtBeginDocument{\zihao{-4}}
+\setstretch{1.2}
 \setlength{\parindent}{2em}
-\setlength{\parskip}{2pt}
-\pagestyle{fancy}\fancyhf{}\fancyhead[C]{当代人工智能｜实验五：多模态情感分析}\fancyfoot[C]{\thepage}
-\hypersetup{colorlinks=true,urlcolor=blue,linkcolor=black}
+\setlength{\parskip}{0pt}
+\ctexset{section={format=\heiti\zihao{4},beforeskip=1.5ex,afterskip=1ex},subsection={format=\heiti\zihao{-4},beforeskip=1ex,afterskip=0.5ex},subsubsection={format=\heiti\zihao{-4},beforeskip=0.8ex,afterskip=0.4ex}}
+\captionsetup{font=small,labelfont=bf,labelsep=quad}
+\lstset{basicstyle=\ttfamily\footnotesize,numbers=left,numberstyle=\tiny\color{gray},frame=single,breaklines=true,tabsize=4,showstringspaces=false,keywordstyle=\color{blue},commentstyle=\color{gray},stringstyle=\color{teal},xleftmargin=1em}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[C]{实验报告}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\hypersetup{colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue}
 \newcommand{\githuburl}{\href{https://github.com/shixuhui-ops/exp5-multimodal-sentiment-10245501467}{\nolinkurl{github.com/shixuhui-ops/exp5-multimodal-sentiment-10245501467}}}
-
 \begin{document}
 \begin{center}
-{\LARGE\heiti 实验五：多模态情感分析}\par\vspace{4pt}
-学号：10245501467\qquad 姓名：师旭辉\qquad GitHub：\githuburl
+{\heiti\zihao{2} 实验五：多模态情感分析}
+
+\vspace{0.5cm}
+
+\begin{tabular}{rlrl}
+    课程名称： & 当代人工智能 &
+    实验名称： & 实验五：多模态情感分析 \\
+    学生姓名： & 师旭辉 &
+    学生学号： & 10245501467 \\
+    GitHub： & \multicolumn{3}{l}{\githuburl}
+\end{tabular}
 \end{center}
 
 \section{实验目标与数据}
