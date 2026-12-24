@@ -53,6 +53,11 @@
 预训练拓展使用 OpenAI CLIP ViT-B/32 的 512 维文本和图像嵌入，分别训练分类器并比较早期拼接、晚期概率融合和图像零样本提示。BLIP 使用 Salesforce BLIP base 为配对图像生成描述，再评估描述单模态、描述与原文联合 TF-IDF，以及两者的晚期融合。动态门控加入 CLIP 原文与图像嵌入的余弦相似度及置信度交互项，并只在两分支预测冲突时决定文本权重。门控训练使用训练分区内的 OOF 概率，外层交叉验证中门控也只使用外层训练样本的 OOF 结果。所有模型使用相同的 2025 随机分层划分；验证集不参与特征拟合。图像增强只作用于训练样本，包括水平翻转以及轻微亮度/颜色扰动。
 
 \section{实验结果}
+\begin{figure}[h]
+\centering\includegraphics[width=0.85\linewidth]{artifacts/model_macro_f1_comparison.png}
+\caption{主要模型验证集 macro-F1 对比}
+\end{figure}
+
 \begin{table}[h]
 \centering\small
 \caption{验证集结果（macro-F1 为主要选择指标）}
@@ -153,6 +158,14 @@ OOF 结果表明，概率集成的提升在不同划分中保持稳定，最终�
 
 对三个重复 OOF 结果进行成对 bootstrap（5,000 次），概率集成相对 OCR+CLIP 的 macro-F1 平均提升为 0.0075，95% 置信区间为 [0.0020, 0.0134]，bootstrap 双侧 p 值为 0.0096。区间不包含 0，说明集成提升在当前 OOF 样本上具有稳定证据。
 
+\begin{figure}[h]
+\centering\includegraphics[width=0.75\linewidth]{artifacts/oof_repeat_distribution.png}
+\caption{三次重复 OOF 的 macro-F1 结果}
+\end{figure}
+\begin{figure}[h]
+\centering\includegraphics[width=0.75\linewidth]{artifacts/ocr_subgroup_comparison.png}
+\caption{OCR 有文字与无文字样本的分组结果}
+\end{figure}
 \section{消融与错误分析}
 单模态消融显示，传统文本/图像 macro-F1 分别为 0.5643/0.3662；CLIP 文本/图像嵌入分别为 0.5889/0.6085；BLIP 生成描述单独分类为 0.5010。CLIP 早期融合为 0.6343，晚期融合为 0.6472；BLIP 描述与原文联合后为 0.6004，晚期融合为 0.6164。CLIP 图像零样本提示仅为 0.3202，说明直接用通用情绪提示不适合此数据，监督式嵌入分类更有效。
 
