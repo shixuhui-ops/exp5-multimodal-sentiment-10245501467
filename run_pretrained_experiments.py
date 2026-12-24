@@ -282,10 +282,12 @@ def main():
                     weight = float(selected.rsplit("w", 1)[1])
                     probs = (1.0 - weight) * social_model.predict_proba(stest) + weight * joint_model.predict_proba(jtest)
                     test_prediction = social_model.classes_[probs.argmax(1)]
-        with (out / "pretrained_test_predictions.csv").open("w", newline="", encoding="utf-8") as f:
-            writer = csv.DictWriter(f, fieldnames=["guid", "tag"])
-            writer.writeheader()
-            writer.writerows({"guid": row["guid"], "tag": pred} for row, pred in zip(test, test_prediction))
+        prediction_rows = [{"guid": row["guid"], "tag": pred} for row, pred in zip(test, test_prediction)]
+        for prediction_path in (out / "pretrained_test_predictions.csv", out / "test_predictions.csv"):
+            with prediction_path.open("w", newline="", encoding="utf-8") as f:
+                writer = csv.DictWriter(f, fieldnames=["guid", "tag"])
+                writer.writeheader()
+                writer.writerows(prediction_rows)
         summary = {"seed": args.seed, "validation_size": len(val_idx), "models": results,
                    "selected_model": selected, "test_prediction_count": len(test_prediction)}
         (out / "pretrained_results.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
