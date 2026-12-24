@@ -1,0 +1,44 @@
+"""Create the course submission archive without bundling the original dataset."""
+from __future__ import annotations
+
+import argparse
+import csv
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+FILES = [
+    Path("README.md"),
+    Path("requirements.txt"),
+    Path("run_experiments.py"),
+    Path("report.tex"),
+    Path("package_submission.py"),
+    Path("artifacts/report.pdf"),
+    Path("artifacts/test_predictions.csv"),
+]
+ALLOWED = {"positive", "neutral", "negative"}
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--output", type=Path,
+                        default=ROOT.parent / "10245501467-师旭辉-实验五.zip")
+    args = parser.parse_args()
+    missing = [str(ROOT / name) for name in FILES if not (ROOT / name).is_file()]
+    if missing:
+        raise FileNotFoundError("Missing required output(s): " + ", ".join(missing))
+    with (ROOT / "artifacts/test_predictions.csv").open(encoding="utf-8", newline="") as f:
+        rows = list(csv.DictReader(f))
+    if not rows or any(row.get("tag") not in ALLOWED for row in rows):
+        raise ValueError("Test predictions must contain valid sentiment labels")
+    archive = args.output.resolve()
+    archive.parent.mkdir(parents=True, exist_ok=True)
+    prefix = "10245501467-师旭辉-实验五/"
+    with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        for name in FILES:
+            zf.write(ROOT / name, prefix + name.as_posix())
+    print(f"Created {archive} with {len(rows)} predictions and no source data")
+
+
+if __name__ == "__main__":
+    main()

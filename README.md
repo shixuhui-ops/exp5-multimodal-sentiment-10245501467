@@ -17,6 +17,7 @@ python -m pip install -r requirements.txt
 python run_experiments.py --data-zip ../project5.zip
 # optional: compile the report PDF (requires XeLaTeX)
 xelatex -interaction=nonstopmode -halt-on-error -output-directory=artifacts report.tex
+python package_submission.py
 ```
 
 验证指标、验证预测、错误样本、图表和最终测试集预测由运行脚本生成到 `artifacts/`。PDF 报告从 `report.tex` 编译。默认随机种子为 2025，验证集占训练集的 20%，按标签分层。可用 `--seed` 和 `--validation-size` 指定实验设置。脚本只从压缩包读取样本，不会把课程原始数据复制进 Git 仓库。
@@ -28,8 +29,11 @@ run_experiments.py   # 数据读取、特征提取、受控对比、错误分析
 requirements.txt     # Python 依赖
 README.md            # 安装、运行和实验说明
 report.tex           # 实验报告源文件
+package_submission.py # 校验结果并打包提交文件
 artifacts/           # 本地生成的指标、图表、缓存和预测文件（不提交原始数据）
 ```
+
+打包命令会在项目目录上一级创建 `10245501467-师旭辉-实验五.zip`，包含源代码、报告 PDF 和测试集预测，并检查预测标签是否合法。课程原始数据不会进入压缩包。
 
 ## 方法与参考
 
