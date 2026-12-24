@@ -23,6 +23,8 @@ FILES = [
     Path("artifacts/dynamic_gate_results.json"),
     Path("artifacts/dynamic_gate_validation_predictions.csv"),
     Path("artifacts/ocr_results.json"),
+    Path("artifacts/ocr_quality_gate_results.json"),
+    Path("run_ocr_quality_gate.py"),
     Path("artifacts/validation_results.json"),
 ]
 ALLOWED = {"positive", "neutral", "negative"}
