@@ -58,7 +58,7 @@
 \caption{主要模型验证集 macro-F1 对比}
 \end{figure}
 
-\begin{table}[h]
+\begin{table}[H]
 \centering\small
 \caption{验证集结果（macro-F1 为主要选择指标）}
 \resizebox{\linewidth}{!}{\begin{tabular}{lrrr}
@@ -93,7 +93,7 @@ BLIP 晚期融合 & 0.7138 & 0.6164 & 0.412\\
 \end{table}
 CLIP 晚期融合使用图像概率权重 0.35，并将 neutral 概率乘以 1.10，在验证集 macro-F1 为 0.6533。进一步的 OOF 动态门控只在两个分支预测不同的样本上学习文本权重，并在同一验证集搜索轻微 neutral 校准，最终 macro-F1 达到 0.6546、accuracy 0.7375，作为最终模型。动态权重均值为 0.602，标准差为 0.138，说明权重确实随样本变化。清洗文本使传统文本 macro-F1 提升 0.0106。图像增强令传统早期融合 accuracy 增加 0.0012，但 macro-F1 下降 0.0064，因此不用于最终预测。
 
-\begin{table}[h]
+\begin{table}[H]
 \centering\small
 \caption{重复分层五折交叉验证（3 次重复，macro-F1）}
 \begin{tabular}{lrr}
@@ -122,7 +122,7 @@ OCR 区域裁剪实验将所有检测框合并为文字区域并重新编码。�
 
 \subsection{概率集成与 OCR 分组}
 在相同验证划分上，将文本+OCR、CLIP 晚期融合和 OCR+CLIP 三个模型的概率进行集成，并使用 neutral 概率乘数 1.05。最优权重分别为 0.25、0.25、0.50，验证集 accuracy 为 0.7613，macro-F1 为 0.6686，优于单独 OCR+CLIP 的 0.6560。
-\begin{table}[h]
+\begin{table}[H]
 \centering\small
 \caption{按 OCR 是否检测到文字的验证集分组结果}
 \begin{tabular}{lrrr}
@@ -138,7 +138,7 @@ OCR 分组结果显示，检测到文字的图片不一定更容易，反而比�
 
 \subsection{重复 OOF 交叉验证}
 为检查概率集成是否依赖单一验证划分，使用 3 次重复、每次 5 折的外层 OOF 评估。每个外层测试样本的概率都来自没有见过该样本的模型。
-\begin{table}[h]
+\begin{table}[H]
 \centering\small
 \caption{重复 OOF 交叉验证结果}
 \begin{tabular}{lrr}
@@ -171,7 +171,7 @@ OOF 结果表明，概率集成的提升在不同划分中保持稳定，最终�
 
 neutral 是持续的难点，传统融合的 F1 为 0.387，CLIP 最终模型提高到 0.444；训练集该类仅占 10.5\%。最终模型在 84 条 neutral 验证样本中正确识别 50 条，20 条误判为 negative、14 条误判为 positive。bad case 抽查发现，neutral 中既有新闻、商品描述等缺少明显情绪的文本，也有强烈情绪词和标签冲突的样本，表明存在标签噪声和语义歧义。基于该观察搜索少数类概率校准，并保留对照结果。图像增强未改善 macro-F1，因此没有将它保留到最终配置。
 
-\begin{table}[h]
+\begin{table}[H]
 \centering\small
 \caption{最终 CLIP 模型混淆矩阵（行是真实类别，列是预测类别）}
 \begin{tabular}{lrrr}
