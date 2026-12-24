@@ -25,6 +25,8 @@ FILES = [
     Path("artifacts/ocr_results.json"),
     Path("artifacts/ocr_quality_gate_results.json"),
     Path("run_ocr_quality_gate.py"),
+    Path("run_ocr_crop_clip.py"),
+    Path("artifacts/ocr_crop_clip_results.json"),
     Path("artifacts/validation_results.json"),
 ]
 ALLOWED = {"positive", "neutral", "negative"}
