@@ -1,0 +1,75 @@
+{
+  "seed": 2025,
+  "validation_size": 800,
+  "models": {
+    "quality_gate": {
+      "accuracy": 0.75125,
+      "macro_f1": 0.6402430374425117,
+      "weighted_f1": 0.7431489932045655,
+      "per_class_f1": {
+        "negative": 0.6821052631578948,
+        "neutral": 0.4057971014492754,
+        "positive": 0.8328267477203647
+      }
+    },
+    "fixed_text_ocr_image": {
+      "accuracy": 0.71875,
+      "macro_f1": 0.6290000264765614,
+      "weighted_f1": 0.72877269476665,
+      "per_class_f1": {
+        "negative": 0.6951219512195121,
+        "neutral": 0.38613861386138615,
+        "positive": 0.8057395143487859
+      }
+    },
+    "mean_gate_weights": [
+      0.36550115363149815,
+      0.25472538256837446,
+      0.37977346380012733
+    ],
+    "quality_gate_neutral_1.05": {
+      "accuracy": 0.75125,
+      "macro_f1": 0.641441831216727,
+      "weighted_f1": 0.7439614936758447,
+      "per_class_f1": {
+        "negative": 0.6822033898305084,
+        "neutral": 0.4084507042253521,
+        "positive": 0.8336713995943205
+      }
+    },
+    "quality_gate_neutral_1.1": {
+      "accuracy": 0.75125,
+      "macro_f1": 0.6407718539741253,
+      "weighted_f1": 0.7441672865442223,
+      "per_class_f1": {
+        "negative": 0.6822033898305084,
+        "neutral": 0.40559440559440557,
+        "positive": 0.8345177664974619
+      }
+    },
+    "quality_gate_neutral_1.15": {
+      "accuracy": 0.75125,
+      "macro_f1": 0.6407718539741253,
+      "weighted_f1": 0.7441672865442223,
+      "per_class_f1": {
+        "negative": 0.6822033898305084,
+        "neutral": 0.40559440559440557,
+        "positive": 0.8345177664974619
+      }
+    }
+  },
+  "selected_model": "quality_gate_neutral_1.05",
+  "repeated_cv_macro_f1_mean": 0.6298536728399281,
+  "repeated_cv_macro_f1_std": 0.025419580029118257,
+  "fixed_repeated_cv_macro_f1_mean": 0.6378616926903231,
+  "fixed_repeated_cv_macro_f1_std": 0.02119326682837915,
+  "gate_meta": {
+    "oof_expert_accuracy": [
+      0.65125,
+      0.5871875,
+      0.6675
+    ],
+    "gate_rows": 3200
+  },
+  "test_prediction_count": 511
+}

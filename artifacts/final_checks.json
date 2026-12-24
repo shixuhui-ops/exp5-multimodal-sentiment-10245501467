@@ -1,0 +1,11 @@
+{
+  "status": "passed",
+  "test_rows": 511,
+  "pdf_pages": 5,
+  "prediction_source": "probability_ensemble_test_predictions.csv",
+  "prediction_sha256": "dcb33975927060d8f6c14a977cd5dc19845d286e52cbb4f28287e8fdf7900483",
+  "submission_sha256": "56a56ab5e1ce3d7703744e866ba25cd470bd6fd135c532eb4c2b4153cb833524",
+  "oof_metrics_match_saved_predictions": true,
+  "validation_metrics_match_saved_predictions": true,
+  "bootstrap_point_estimate_matches_oof": true
+}

@@ -19,7 +19,6 @@ OPTIONAL_LIBS = Path(__file__).resolve().parent / ".pretrained-libs"
 if OPTIONAL_LIBS.is_dir():
     sys.path.insert(0, str(OPTIONAL_LIBS))
 os.environ.setdefault("HF_HOME", str(Path(__file__).resolve().parent / "artifacts" / "hf-cache"))
-os.environ["SSLKEYLOGFILE"] = str(Path(__file__).resolve().parent / "artifacts" / "sslkey.log")
 
 import torch
 import torch.nn.functional as F

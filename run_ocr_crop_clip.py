@@ -11,7 +11,6 @@ import zipfile
 import os
 from pathlib import Path
 
-os.environ["SSLKEYLOGFILE"] = str(Path(__file__).resolve().parent / "artifacts" / "sslkey.log")
 os.environ.setdefault("HF_HOME", str(Path(__file__).resolve().parent / "artifacts" / "hf-cache"))
 
 import numpy as np

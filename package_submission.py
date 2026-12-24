@@ -3,8 +3,11 @@ from __future__ import annotations
 
 import argparse
 import csv
+import io
 import zipfile
 from pathlib import Path
+
+from finalize_report_pdf import finalize_report
 
 ROOT = Path(__file__).resolve().parent
 FILES = [
@@ -13,6 +16,10 @@ FILES = [
     Path("run_experiments.py"),
     Path("run_pretrained_experiments.py"),
     Path("run_dynamic_gate.py"),
+    Path("run_ocr_experiments.py"),
+    Path("run_reproduction.py"),
+    Path("verify_submission.py"),
+    Path("finalize_report_pdf.py"),
     Path("report.tex"),
     Path("package_submission.py"),
     Path("requirements-pretrained.txt"),
@@ -53,16 +60,23 @@ def main():
     missing = [str(ROOT / name) for name in FILES if not (ROOT / name).is_file()]
     if missing:
         raise FileNotFoundError("Missing required output(s): " + ", ".join(missing))
-    prediction_path = ROOT / "artifacts/ocr_test_predictions.csv"
-    if not prediction_path.is_file():
-        prediction_path = ROOT / "artifacts/pretrained_test_predictions.csv"
-    if not prediction_path.is_file():
-        prediction_path = ROOT / "artifacts/test_predictions.csv"
+    prediction_path = ROOT / "artifacts/probability_ensemble_test_predictions.csv"
     with prediction_path.open(encoding="utf-8", newline="") as f:
         rows = list(csv.DictReader(f))
     if not rows or any(row.get("tag") not in ALLOWED for row in rows):
         raise ValueError("Test predictions must contain valid sentiment labels")
+    with (ROOT / "artifacts/test_predictions.csv").open(encoding="utf-8", newline="") as f:
+        if list(csv.DictReader(f)) != rows:
+            raise ValueError("test_predictions.csv does not match the final ensemble. Run run_probability_ensemble.py last.")
+    data_zip = ROOT.parent / "project5.zip"
+    if data_zip.is_file():
+        with zipfile.ZipFile(data_zip) as dataset:
+            manifest = next(n for n in dataset.namelist() if n.endswith("/test_without_label.txt"))
+            expected = list(csv.DictReader(io.StringIO(dataset.read(manifest).decode("utf-8-sig"))))
+        if [r["guid"] for r in rows] != [r["guid"] for r in expected]:
+            raise ValueError("Prediction IDs/count/order differ from the official test manifest")
     archive = args.output.resolve()
+    finalize_report(ROOT / "artifacts/report.pdf")
     archive.parent.mkdir(parents=True, exist_ok=True)
     prefix = "10245501467-师旭辉-实验五/"
     with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as zf:

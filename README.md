@@ -19,7 +19,7 @@ python -m pip install -r requirements.txt
 python run_experiments.py --data-zip ../project5.zip
 ```
 
-验证指标、验证预测、错误样本、图表和测试预测由运行脚本生成到 `artifacts/`。两套实验都使用默认随机种子 2025 和 20% 分层验证集。可用 `--seed` 和 `--validation-size` 指定划分设置。脚本只从压缩包读取样本，不会把课程原始数据复制进 Git 仓库。
+验证指标、验证预测、错误样本、图表和测试预测由运行脚本生成到 `artifacts/`。基础实验与预训练实验都使用默认随机种子 2025 和 20% 分层验证集。可用 `--seed` 和 `--validation-size` 指定这两个脚本的划分设置；完整复现使用本文给出的默认配置。脚本只从压缩包读取样本，不会把课程原始数据复制进 Git 仓库。
 
 ## 目录结构
 
@@ -35,9 +35,16 @@ run_ocr_experiments.py # OCR 第三模态及三路融合消融
 run_ocr_quality_gate.py # 基于 OCR 质量特征的三模态门控
 run_ocr_crop_clip.py # OCR 文字区域裁剪的 CLIP 融合消融
 run_probability_ensemble.py # 多模型概率集成与 OCR 分组分析
+run_ensemble_oof_cv.py # 固定权重的重复 OOF 评估
+run_nested_ensemble_oof.py # 内层 OOF 调权重的嵌套评估
+run_bootstrap_ci.py # 按 GUID 配对的 bootstrap 与置换检验
+run_report_plots.py  # 从实际指标生成报告图表
+run_reproduction.py # 按完整顺序执行、记录日志并在失败时停止
+verify_submission.py # 核验最终预测、OOF 指标、PDF 与提交包
+finalize_report_pdf.py # 打包时自动嵌入缺失的中文 Unicode 字体映射
 requirements-pretrained.txt # CLIP/BLIP 可选依赖
 requirements-ocr.txt # OCR 可选依赖
-artifacts/           # 本地生成的指标、图表、缓存和预测文件（不提交原始数据）
+artifacts/           # 报告、结果摘要、图表与预测；大型缓存留在本地
 ```
 
 打包命令会在项目目录上一级创建 `10245501467-师旭辉-实验五.zip`，包含源代码、报告 PDF 和测试集预测，并检查预测标签是否合法。课程原始数据不会进入压缩包。
@@ -63,36 +70,61 @@ python run_pretrained_experiments.py --data-zip ../project5.zip --models all
 
 也可以用 `--models clip` 或 `--models blip` 单独运行。结果写入 `artifacts/pretrained_results.json`，最终预训练模型预测写入 `artifacts/pretrained_test_predictions.csv`。Windows 上如需 GPU 加速，请按 PyTorch 官网选择与本机 CUDA 驱动匹配的安装命令，再安装此文件中其余依赖。
 
-完成两套实验并生成提交件：
+完整运行顺序（在仓库根目录执行；先安装以上预训练依赖，再执行 `python -m pip install -r requirements-ocr.txt`）：
+
+报告编译需要包含 Fandol、TeX Gyre 字体的 XeLaTeX。MiKTeX 还需安装 `adobemapping` 包（`mpm --install=adobemapping`）。打包脚本会自动为缺失映射的 Adobe-GB1 字体补入 ToUnicode，使 PDF 的中文显示、复制与检索完整；该步骤不改变字体、字号或页面布局。
 
 ```bash
+python run_experiments.py --data-zip ../project5.zip
 python run_pretrained_experiments.py --data-zip ../project5.zip --models all
 python run_dynamic_gate.py --data-zip ../project5.zip --repeats 3
 python run_ocr_experiments.py --data-zip ../project5.zip
 python run_ocr_quality_gate.py --data-zip ../project5.zip --repeats 3
+python run_ocr_crop_clip.py --data-zip ../project5.zip
+python run_probability_ensemble.py --data-zip ../project5.zip
+python run_ensemble_oof_cv.py --data-zip ../project5.zip --repeats 3 --folds 5
+python run_nested_ensemble_oof.py --data-zip ../project5.zip --repeats 3 --outer-folds 5 --inner-folds 3
+python run_bootstrap_ci.py --iterations 5000
+python run_report_plots.py
 # requires XeLaTeX
 xelatex -interaction=nonstopmode -halt-on-error -output-directory=artifacts report.tex
+xelatex -interaction=nonstopmode -halt-on-error -output-directory=artifacts report.tex
 python package_submission.py
+python verify_submission.py --data-zip ../project5.zip
 ```
+
+也可以使用与上述顺序一致的一键复现入口，它会在任何一步失败时停止，保存逐步日志、退出码、依赖版本和耗时，并校验打包结果：
+
+```bash
+python run_reproduction.py --data-zip ../project5.zip
+# 已下载 CLIP/BLIP 权重时，可强制复用本地缓存：
+python run_reproduction.py --data-zip ../project5.zip --offline
+```
+
+复现记录为 `artifacts/reproduction_results.json`，逐步日志位于 `artifacts/reproduction_logs/`，最终检查记录为 `artifacts/final_checks.json`。`--offline` 仅控制 Hugging Face；已有 OCR/图像特征和 BLIP 描述缓存会复用。缓存复跑与空缓存重新下载/提取不同，记录中明确保留这一限制。不要在最终集成之后运行其他预测实验再直接打包；打包器只接受 `probability_ensemble_test_predictions.csv`，并检查它与标准预测文件一致。
+
+仓库保留最终 PDF、三张结果图、结果 JSON、测试预测及复跑检查记录，便于直接核对；图像特征、OCR 原始文本缓存、模型权重及课程原始数据不上传。
 
 动态门控根据 CLIP 文本/图像分类概率、熵、置信度间隔、预测分歧和原文-图片嵌入余弦相似度估计每条样本的文本权重。相似度消融与原门控共享相同 OOF 数据和验证折。门控只用训练分区内的交叉验证预测训练，课程验证集保持独立。默认做 3 次重复、每次 5 折外层评估，每个外层训练折再用 4 折生成门控训练概率；结果写入 `artifacts/dynamic_gate_results.json`，脚本同时输出最终测试预测。
 
 ## OCR 第三模态
 
-`run_ocr_experiments.py` 使用 RapidOCR 从图片提取文字，比较 OCR 单模态、帖子文本+OCR、OCR+CLIP 图像，以及帖子文本+OCR+CLIP 图像三路晚期融合。OCR 结果、检测率和验证指标写入 `artifacts/ocr_results.json`；图片文字提取结果缓存到 `artifacts/ocr_text.json`。OCR 模型是可选依赖，安装后运行该脚本即可。
+`run_ocr_experiments.py` 使用 RapidOCR 从图片提取文字，比较 OCR 单模态、帖子文本+OCR 联合编码、OCR 单独与 CLIP 图像的融合、联合文本与 CLIP 图像的融合，以及原文/OCR/图像分别建模的三路晚期融合。OCR 结果、检测率和验证指标写入 `artifacts/ocr_results.json`；图片文字提取结果缓存到 `artifacts/ocr_text.json`。报告与集成脚本中的 `OCR+CLIP` 简称指联合文本与 CLIP 图像的融合。
 
 `run_ocr_quality_gate.py` 将帖子文本、OCR 文本和 CLIP 图像分类概率，以及 OCR 置信度、非空标记、长度、与帖子文本词项重合度、CLIP 图文相似度输入 OOF 门控。它会与固定三模态权重在同一验证划分和重复分层交叉验证中对比；最终输出写入 `artifacts/ocr_quality_gate_results.json`。
 
-`run_ocr_crop_clip.py` 将 OCR 检测框合并成文字区域并提取区域 CLIP 特征，比较整图、区域图像以及两者联合。当前区域裁剪未超过 OCR 文本+整图 CLIP，因此最终预测仍采用后者。
+`run_ocr_crop_clip.py` 将 OCR 检测框合并成文字区域并提取区域 CLIP 特征，比较整图、区域图像以及两者联合。裁剪实验为对照，最终预测由后续概率集成步骤生成。该脚本依赖预训练步骤已经下载的本地 CLIP 权重。
 
 `run_probability_ensemble.py` 在同一验证划分上融合文本+OCR、CLIP 晚期融合、OCR+CLIP 和图像单模态概率，并报告 OCR 有文字/无文字子组结果。最终权重、指标和分组分析写入 `artifacts/probability_ensemble_results.json`。
 
-`run_ensemble_oof_cv.py` 用 3 次重复、每次 5 折的外层 OOF 预测评估集成稳定性。每个样本的外层预测来自没有见过该样本的模型，结果写入 `artifacts/ensemble_oof_cv_results.json`。
+`run_ensemble_oof_cv.py` 用 3 次重复、每次 5 折的 OOF 预测评估已选定的固定权重。每个样本预测来自未用该样本拟合的分类器，保存 GUID、校准后的预测与汇总指标。固定权重此前经过验证集选择，因此该评估仍受模型选择影响；以下嵌套 OOF 是更严格的权重选择评估。
 
 `run_nested_ensemble_oof.py` 在每个外层训练折内部再次用 3 折 OOF 选择集成权重，提供无外层验证泄漏的嵌套 OOF 对照。当前嵌套调权重结果略低于固定权重，最终仍采用固定权重集成。
 
-`run_bootstrap_ci.py` 对固定 OOF 重复实验中的集成与 OCR+CLIP 预测做成对 bootstrap，输出 macro-F1 提升的 95% 置信区间和 bootstrap p 值到 `artifacts/bootstrap_ci_results.json`。
+`run_bootstrap_ci.py` 按 GUID 成对重采样，同时保持同一 GUID 在三次重复之间的关联，报告各次及平均提升的 95% bootstrap 区间。另用配对置换检验计算双侧 p 值；结果条件于保存的 OOF 预测，不包括重新训练和模型选择的不确定性。输出为 `artifacts/bootstrap_ci_results.json`。
 
 ## 当前验证结果
 
-固定划分下，传统清洗文本、图像单模态、早期融合和晚期融合的 macro-F1 分别为 0.5643、0.3662、0.5688 和 0.5735。CLIP 文本、图像、早期融合、晚期融合分别为 0.5889、0.6085、0.6343 和 0.6472；neutral 概率乘以 1.10 后为 0.6533。OOF 动态门控加 neutral 1.05 校准取得 **0.6546 macro-F1、0.7375 accuracy**。加入图文余弦相似度后，同一验证划分指标持平；重复交叉验证 macro-F1 均值从 0.64472 变为 0.64476，变化很小。最终测试预测使用加入相似度的门控。BLIP 图像描述单模态、描述+原文和晚期融合分别为 0.5010、0.6004 和 0.6164。CLIP 零样本图像提示为 0.3202。图像增强的传统早期融合为 0.5624，未改善 macro-F1。
+最终模型为概率集成：文本+OCR 0.25、CLIP 晚期融合 0.25、文本+OCR+CLIP 0.50，neutral 概率乘数为 1.05。验证集 **macro-F1 0.6686、accuracy 0.7613**。固定权重重复 OOF 的 macro-F1 为 **0.6586 ± 0.0038**；嵌套 OOF 调权重为 **0.6539 ± 0.0065**。最终预测文件为 `artifacts/probability_ensemble_test_predictions.csv` 及内容相同的 `artifacts/test_predictions.csv`。
+
+修正 OOF 预测保存的校准遗漏后，GUID 配对 bootstrap 的平均提升为 0.0068，95% 区间约 [-0.0004, 0.0140]，配对置换 p≈0.0612，未达到 5% 显著性水平。不能将固定权重 OOF 或 bootstrap 解释为完全排除了模型选择偏差。

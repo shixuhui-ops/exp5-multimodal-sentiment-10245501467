@@ -15,11 +15,19 @@ plt.rcParams.update({"font.size": 9, "axes.unicode_minus": False})
 
 
 def model_comparison():
+    base = json.loads((OUT / "validation_results.json").read_text(encoding="utf-8"))["models"]
+    pretrained = json.loads((OUT / "pretrained_results.json").read_text(encoding="utf-8"))["models"]
+    ocr = json.loads((OUT / "ocr_results.json").read_text(encoding="utf-8"))["models"]
+    ensemble = json.loads((OUT / "probability_ensemble_results.json").read_text(encoding="utf-8"))["models"]
+    crop = json.loads((OUT / "ocr_crop_clip_results.json").read_text(encoding="utf-8"))["models"]
     values = [
-        ("TF-IDF\ntext", .5643), ("HOG\nimage", .3662),
-        ("CLIP\nlate", .6472), ("OCR+CLIP", .6560),
-        ("probability\nensemble", .6686), ("BLIP\nlate", .6164),
-        ("crop CLIP\nensemble", .6472),
+        ("TF-IDF\ntext", base["text_clean"]["macro_f1"]),
+        ("HOG\nimage", base["image_only"]["macro_f1"]),
+        ("CLIP\nlate", pretrained["clip_late_w0.35"]["macro_f1"]),
+        ("Text+OCR\n+CLIP", ocr["text_ocr_plus_clip_image_w0.5"]["macro_f1"]),
+        ("Probability\nensemble", ensemble["probability_ensemble"]["macro_f1"]),
+        ("BLIP\nlate", pretrained["blip_late_w0.75"]["macro_f1"]),
+        ("Crop CLIP\nensemble", crop["text_full_crop_0.25"]["macro_f1"]),
     ]
     fig, ax = plt.subplots(figsize=(8.2, 4.3))
     bars = ax.bar(range(len(values)), [v for _, v in values], color=["#7aa6c2"]*4 + ["#d97757"] + ["#7aa6c2"]*2)
@@ -37,9 +45,9 @@ def oof_distribution():
     base = [r["models"]["ocr_clip"]["macro_f1"] for r in reps]
     ens = [r["models"]["ensemble"]["macro_f1"] for r in reps]
     fig, ax = plt.subplots(figsize=(6.8, 4.2))
-    x = np.arange(3); ax.plot(x, base, "o-", label="OCR+CLIP", color="#7aa6c2", lw=2)
+    x = np.arange(len(reps)); ax.plot(x, base, "o-", label="Text+OCR+CLIP", color="#7aa6c2", lw=2)
     ax.plot(x, ens, "o-", label="Probability ensemble", color="#d97757", lw=2)
-    ax.set_xticks(x, ["Repeat 1", "Repeat 2", "Repeat 3"])
+    ax.set_xticks(x, [f"Repeat {r['repeat']}" for r in reps])
     ax.set_ylabel("OOF macro-F1"); ax.set_ylim(.60, .68); ax.grid(axis="y", alpha=.25); ax.legend(frameon=False)
     fig.tight_layout(); fig.savefig(OUT / "oof_repeat_distribution.png", dpi=200); plt.close(fig)
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Leakage-free repeated OOF evaluation of the probability ensemble."""
+"""Repeated OOF evaluation of fixed, previously selected ensemble weights."""
 from __future__ import annotations
 
 import argparse
@@ -37,6 +37,13 @@ def evaluate_split(y, probs):
     return out
 
 
+def predicted_labels(name, probabilities):
+    q = probabilities.copy()
+    if name == "ensemble":
+        q[:, LABELS.index("neutral")] *= 1.05
+    return np.asarray(LABELS)[q.argmax(1)]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data-zip", type=Path, required=True)
@@ -62,7 +69,7 @@ def main():
     outer = RepeatedStratifiedKFold(n_splits=args.folds, n_repeats=args.repeats,
                                     random_state=args.seed)
     fold_results, repeat_results = [], []
-    repeat_buffers = [{name: [] for name in ("text_ocr", "clip_late", "ocr_clip", "ensemble", "gold")}
+    repeat_buffers = [{name: [] for name in ("text_ocr", "clip_late", "ocr_clip", "ensemble", "gold", "guids")}
                       for _ in range(args.repeats)]
     for split_no, (fit, test) in enumerate(outer.split(np.zeros(len(y)), y)):
         repeat = split_no // args.folds
@@ -84,13 +91,15 @@ def main():
         fold_results.append({"repeat": repeat+1, "fold": split_no % args.folds + 1, "models": current})
         for name, p in probs.items(): repeat_buffers[repeat][name].extend(p.tolist())
         repeat_buffers[repeat]["gold"].extend(gold.tolist())
+        repeat_buffers[repeat]["guids"].extend([ids[i] for i in test])
     prediction_blocks = []
     for r, buf in enumerate(repeat_buffers, 1):
+        guids = buf.pop("guids")
         gold = np.asarray(buf.pop("gold")); probs = {k: np.asarray(v) for k, v in buf.items()}
         repeat_results.append({"repeat": r, "models": evaluate_split(gold, probs)})
-        prediction_blocks.append({"repeat": r, "gold": gold.tolist(),
-                                  "ocr_clip": np.asarray(LABELS)[probs["ocr_clip"].argmax(1)].tolist(),
-                                  "ensemble": np.asarray(LABELS)[probs["ensemble"].argmax(1)].tolist()})
+        prediction_blocks.append({"repeat": r, "guids": guids, "gold": gold.tolist(),
+                                  "ocr_clip": predicted_labels("ocr_clip", probs["ocr_clip"]).tolist(),
+                                  "ensemble": predicted_labels("ensemble", probs["ensemble"]).tolist()})
     summary = {}
     for name in ("text_ocr", "clip_late", "ocr_clip", "ensemble"):
         vals = np.asarray([x["models"][name]["macro_f1"] for x in repeat_results])

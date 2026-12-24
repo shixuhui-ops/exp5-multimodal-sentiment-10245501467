@@ -1,0 +1,276 @@
+{
+  "started_utc": "2026-12-24T12:53:32.375485+00:00",
+  "python": "3.13.12 | packaged by Anaconda, Inc. | (main, Feb 24 2026, 16:05:56) [MSC v.1942 64 bit (AMD64)]",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "feature_cache_reused": true,
+  "caches_present_at_start": {
+    "image_features.npz": true,
+    "clip_embeddings.npz": true,
+    "blip_captions.json": true,
+    "ocr_text.json": true,
+    "clip_crop_embeddings.npz": true
+  },
+  "optional_local_packages": {
+    "torch": "2.9.1+cu128",
+    "torchvision": "0.29.2",
+    "transformers": "5.27.1",
+    "onnxruntime": "1.32.0",
+    "rapidocr-onnxruntime": "1.2.3"
+  },
+  "source_sha256": {
+    ".gitignore": "f3c1b2a372d3a7aaa61162a6af65ec68480ae136266efd63660c924b66c7c1d2",
+    "finalize_report_pdf.py": "6e1e4302924ed49adb53943a8c86145dc1a98a058503e14e4e5fbec053fed151",
+    "package_submission.py": "27529498c734c40ef177fc9fa6054102aaebb677f9f590802e4be7e946c0a197",
+    "README.md": "bae68464aaefcca4019dea17aea2b8cfbbd74f258c722737d2357018bb6986bc",
+    "report.tex": "4d15897e04e3c939f626e15d85748a7eec2987602132dee0e933fe2e5ad5bca5",
+    "requirements-ocr.txt": "71ba02f237510454583ecc1a73403de52204c8644a79e8deecc36f340bc503ab",
+    "requirements-pretrained.txt": "93464937ca9276489d63b014b23428ed04a395b174126fcfb7b39e8f0a514731",
+    "requirements.txt": "9b87cb99bdfb4ed9d7ba4797e3aed5d25b4fe2d74ce1c3c40b0e4e51d88e86aa",
+    "run_bootstrap_ci.py": "cd0c69dfac0cf1c5e39e1c8f1d4d269db590a7ada1fbac5ea60e585f9261ad56",
+    "run_dynamic_gate.py": "3084b7361376589e3f2b37b5b4195076219336397dd0554beab027a7776ad243",
+    "run_ensemble_oof_cv.py": "27ba7364841010d1e034c79f25467778aa875ef1ce68ebdf05ec039bc99a95d2",
+    "run_experiments.py": "212d6fabed7a24c2bee75aa3d5e9e3654ab3b55a679760e1c20ae534133e257a",
+    "run_nested_ensemble_oof.py": "22e9c15ed5c2f9c822eb5cb44820aaf98aa4580e5463bd300238cb7d8f903179",
+    "run_ocr_crop_clip.py": "108fb9b1c1558c3484a7db03a7e437895d2b42b5a1300fd41e4e9d8375567afa",
+    "run_ocr_experiments.py": "f8775056addd6045bff4cb6917fe26b428eebd2249864f42a44060ac33435110",
+    "run_ocr_quality_gate.py": "c4e1aa6f7275d814993683678cc77aeabf86b6b5bdbbc79d097684b08d663f3c",
+    "run_pretrained_experiments.py": "bbd72224cf6350eba2a79a58df4923d425f39e95b96a34829562d46db96342ab",
+    "run_probability_ensemble.py": "4c9e9d535b5ca9dc940d25e5747e333dc15351bd54592a4aa3a5bdac3dcb3506",
+    "run_report_plots.py": "1e1376a062dd6568b92e8a4f517d63c52e123f2d2d734407c3dfc05ca325b41b",
+    "run_reproduction.py": "204e3cc596e69f5394c94277caaad8ea28ae3950b60604b88af8d9e0d806c279",
+    "verify_submission.py": "4f4d8d8c23fd5ab66fc73449dbdc3bfdedd1396ba9441d1f2fb14b5b984a4e90"
+  },
+  "offline": true,
+  "stages": [
+    {
+      "name": "syntax",
+      "command": [
+        "D:\\miniconda3\\python.exe",
+        "-m",
+        "py_compile",
+        "finalize_report_pdf.py",
+        "package_submission.py",
+        "run_bootstrap_ci.py",
+        "run_dynamic_gate.py",
+        "run_ensemble_oof_cv.py",
+        "run_experiments.py",
+        "run_nested_ensemble_oof.py",
+        "run_ocr_crop_clip.py",
+        "run_ocr_experiments.py",
+        "run_ocr_quality_gate.py",
+        "run_pretrained_experiments.py",
+        "run_probability_ensemble.py",
+        "run_report_plots.py",
+        "run_reproduction.py",
+        "verify_submission.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.13,
+      "log": "artifacts\\reproduction_logs\\syntax.log"
+    },
+    {
+      "name": "run_experiments",
+      "command": [
+        "D:\\miniconda3\\python.exe",
+        "run_experiments.py",
+        "--data-zip",
+        "D:\\Users\\\u5e08\u65ed\u8f89\\Desktop\\\u5f53\u4ee3\u4eba\u5de5\u667a\u80fd\\\u5b9e\u9a8c5\\project5.zip"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 81.27,
+      "log": "artifacts\\reproduction_logs\\run_experiments.log"
+    },
+    {
+      "name": "run_pretrained_experiments",
+      "command": [
+        "D:\\miniconda3\\python.exe",
+        "run_pretrained_experiments.py",
+        "--data-zip",
+        "D:\\Users\\\u5e08\u65ed\u8f89\\Desktop\\\u5f53\u4ee3\u4eba\u5de5\u667a\u80fd\\\u5b9e\u9a8c5\\project5.zip",
+        "--models",
+        "all"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 20.04,
+      "log": "artifacts\\reproduction_logs\\run_pretrained_experiments.log"
+    },
+    {
+      "name": "run_dynamic_gate",
+      "command": [
+        "D:\\miniconda3\\python.exe",
+        "run_dynamic_gate.py",
+        "--data-zip",
+        "D:\\Users\\\u5e08\u65ed\u8f89\\Desktop\\\u5f53\u4ee3\u4eba\u5de5\u667a\u80fd\\\u5b9e\u9a8c5\\project5.zip",
+        "--repeats",
+        "3"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 21.92,
+      "log": "artifacts\\reproduction_logs\\run_dynamic_gate.log"
+    },
+    {
+      "name": "run_ocr_experiments",
+      "command": [
+        "D:\\miniconda3\\python.exe",
+        "run_ocr_experiments.py",
+        "--data-zip",
+        "D:\\Users\\\u5e08\u65ed\u8f89\\Desktop\\\u5f53\u4ee3\u4eba\u5de5\u667a\u80fd\\\u5b9e\u9a8c5\\project5.zip"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 18.24,
+      "log": "artifacts\\reproduction_logs\\run_ocr_experiments.log"
+    },
+    {
+      "name": "run_ocr_quality_gate",
+      "command": [
+        "D:\\miniconda3\\python.exe",
+        "run_ocr_quality_gate.py",
+        "--data-zip",
+        "D:\\Users\\\u5e08\u65ed\u8f89\\Desktop\\\u5f53\u4ee3\u4eba\u5de5\u667a\u80fd\\\u5b9e\u9a8c5\\project5.zip",
+        "--repeats",
+        "3"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 238.27,
+      "log": "artifacts\\reproduction_logs\\run_ocr_quality_gate.log"
+    },
+    {
+      "name": "run_ocr_crop_clip",
+      "command": [
+        "D:\\miniconda3\\python.exe",
+        "run_ocr_crop_clip.py",
+        "--data-zip",
+        "D:\\Users\\\u5e08\u65ed\u8f89\\Desktop\\\u5f53\u4ee3\u4eba\u5de5\u667a\u80fd\\\u5b9e\u9a8c5\\project5.zip"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 8.72,
+      "log": "artifacts\\reproduction_logs\\run_ocr_crop_clip.log"
+    },
+    {
+      "name": "run_probability_ensemble",
+      "command": [
+        "D:\\miniconda3\\python.exe",
+        "run_probability_ensemble.py",
+        "--data-zip",
+        "D:\\Users\\\u5e08\u65ed\u8f89\\Desktop\\\u5f53\u4ee3\u4eba\u5de5\u667a\u80fd\\\u5b9e\u9a8c5\\project5.zip"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 13.9,
+      "log": "artifacts\\reproduction_logs\\run_probability_ensemble.log"
+    },
+    {
+      "name": "run_ensemble_oof_cv",
+      "command": [
+        "D:\\miniconda3\\python.exe",
+        "run_ensemble_oof_cv.py",
+        "--data-zip",
+        "D:\\Users\\\u5e08\u65ed\u8f89\\Desktop\\\u5f53\u4ee3\u4eba\u5de5\u667a\u80fd\\\u5b9e\u9a8c5\\project5.zip",
+        "--repeats",
+        "3",
+        "--folds",
+        "5"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 56.42,
+      "log": "artifacts\\reproduction_logs\\run_ensemble_oof_cv.log"
+    },
+    {
+      "name": "run_nested_ensemble_oof",
+      "command": [
+        "D:\\miniconda3\\python.exe",
+        "run_nested_ensemble_oof.py",
+        "--data-zip",
+        "D:\\Users\\\u5e08\u65ed\u8f89\\Desktop\\\u5f53\u4ee3\u4eba\u5de5\u667a\u80fd\\\u5b9e\u9a8c5\\project5.zip",
+        "--repeats",
+        "3",
+        "--outer-folds",
+        "5",
+        "--inner-folds",
+        "3"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 155.41,
+      "log": "artifacts\\reproduction_logs\\run_nested_ensemble_oof.log"
+    },
+    {
+      "name": "bootstrap",
+      "command": [
+        "D:\\miniconda3\\python.exe",
+        "run_bootstrap_ci.py",
+        "--iterations",
+        "5000"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 4.16,
+      "log": "artifacts\\reproduction_logs\\bootstrap.log"
+    },
+    {
+      "name": "plots",
+      "command": [
+        "D:\\miniconda3\\python.exe",
+        "run_report_plots.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.99,
+      "log": "artifacts\\reproduction_logs\\plots.log"
+    },
+    {
+      "name": "latex_pass1",
+      "command": [
+        "C:\\Users\\\u5e08\u65ed\u8f89\\AppData\\Local\\Programs\\MiKTeX\\miktex\\bin\\x64\\xelatex.EXE",
+        "-interaction=nonstopmode",
+        "-halt-on-error",
+        "-output-directory=artifacts",
+        "report.tex"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 7.85,
+      "log": "artifacts\\reproduction_logs\\latex_pass1.log"
+    },
+    {
+      "name": "latex_pass2",
+      "command": [
+        "C:\\Users\\\u5e08\u65ed\u8f89\\AppData\\Local\\Programs\\MiKTeX\\miktex\\bin\\x64\\xelatex.EXE",
+        "-interaction=nonstopmode",
+        "-halt-on-error",
+        "-output-directory=artifacts",
+        "report.tex"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 7.32,
+      "log": "artifacts\\reproduction_logs\\latex_pass2.log"
+    },
+    {
+      "name": "package",
+      "command": [
+        "D:\\miniconda3\\python.exe",
+        "package_submission.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 2.65,
+      "log": "artifacts\\reproduction_logs\\package.log"
+    },
+    {
+      "name": "final_checks",
+      "command": [
+        "D:\\miniconda3\\python.exe",
+        "verify_submission.py",
+        "--data-zip",
+        "D:\\Users\\\u5e08\u65ed\u8f89\\Desktop\\\u5f53\u4ee3\u4eba\u5de5\u667a\u80fd\\\u5b9e\u9a8c5\\project5.zip"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 4.09,
+      "log": "artifacts\\reproduction_logs\\final_checks.log"
+    }
+  ],
+  "base_packages": {
+    "numpy": "2.4.4",
+    "scipy": "1.17.1",
+    "scikit-learn": "1.9.1",
+    "Pillow": "12.2.0",
+    "matplotlib": "3.10.9",
+    "pypdf": "6.19.0"
+  },
+  "status": "passed",
+  "completed_utc": "2026-12-24T13:04:13.846900+00:00"
+}

@@ -1,0 +1,39 @@
+{
+  "iterations": 5000,
+  "seed": 2025,
+  "point_estimates": [
+    {
+      "repeat": 1,
+      "ocr_clip_macro_f1": 0.6519275356161817,
+      "ensemble_macro_f1": 0.6587927038197128,
+      "delta_macro_f1": 0.0068651682035311135,
+      "ci95_low": -0.002301096232207786,
+      "ci95_high": 0.016258493630655436
+    },
+    {
+      "repeat": 2,
+      "ocr_clip_macro_f1": 0.6514056882782827,
+      "ensemble_macro_f1": 0.6547311343757568,
+      "delta_macro_f1": 0.003325446097474094,
+      "ci95_low": -0.00619402760092255,
+      "ci95_high": 0.012977334828992795
+    },
+    {
+      "repeat": 3,
+      "ocr_clip_macro_f1": 0.6520285108446813,
+      "ensemble_macro_f1": 0.6622838927251751,
+      "delta_macro_f1": 0.010255381880493797,
+      "ci95_low": 3.804983917924667e-05,
+      "ci95_high": 0.01999647088963451
+    }
+  ],
+  "unique_guids": 4000,
+  "mean_delta_macro_f1": 0.006815332060499668,
+  "bootstrap_delta_mean": 0.00682610999608429,
+  "bootstrap_ci95_low": -0.00039845607419976,
+  "bootstrap_ci95_high": 0.013979517710713749,
+  "paired_permutation_p_value": 0.0611877624475105,
+  "bootstrap_method": "paired GUID cluster bootstrap; identical sample draw in all repeats",
+  "p_value_method": "two-sided paired permutation; shared swap per GUID across repeats; +1 correction",
+  "scope": "Conditional on saved OOF predictions and prior selection; excludes retraining and selection uncertainty. Use nested OOF to assess weight selection."
+}
