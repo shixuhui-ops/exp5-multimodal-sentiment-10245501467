@@ -34,6 +34,7 @@ run_dynamic_gate.py # OOF 训练的逐样本动态模态门控与重复交叉验
 run_ocr_experiments.py # OCR 第三模态及三路融合消融
 run_ocr_quality_gate.py # 基于 OCR 质量特征的三模态门控
 run_ocr_crop_clip.py # OCR 文字区域裁剪的 CLIP 融合消融
+run_probability_ensemble.py # 多模型概率集成与 OCR 分组分析
 requirements-pretrained.txt # CLIP/BLIP 可选依赖
 requirements-ocr.txt # OCR 可选依赖
 artifacts/           # 本地生成的指标、图表、缓存和预测文件（不提交原始数据）
@@ -83,6 +84,8 @@ python package_submission.py
 `run_ocr_quality_gate.py` 将帖子文本、OCR 文本和 CLIP 图像分类概率，以及 OCR 置信度、非空标记、长度、与帖子文本词项重合度、CLIP 图文相似度输入 OOF 门控。它会与固定三模态权重在同一验证划分和重复分层交叉验证中对比；最终输出写入 `artifacts/ocr_quality_gate_results.json`。
 
 `run_ocr_crop_clip.py` 将 OCR 检测框合并成文字区域并提取区域 CLIP 特征，比较整图、区域图像以及两者联合。当前区域裁剪未超过 OCR 文本+整图 CLIP，因此最终预测仍采用后者。
+
+`run_probability_ensemble.py` 在同一验证划分上融合文本+OCR、CLIP 晚期融合、OCR+CLIP 和图像单模态概率，并报告 OCR 有文字/无文字子组结果。最终权重、指标和分组分析写入 `artifacts/probability_ensemble_results.json`。
 
 ## 当前验证结果
 

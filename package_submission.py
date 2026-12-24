@@ -27,6 +27,9 @@ FILES = [
     Path("run_ocr_quality_gate.py"),
     Path("run_ocr_crop_clip.py"),
     Path("artifacts/ocr_crop_clip_results.json"),
+    Path("run_probability_ensemble.py"),
+    Path("artifacts/probability_ensemble_results.json"),
+    Path("artifacts/probability_ensemble_validation.csv"),
     Path("artifacts/validation_results.json"),
 ]
 ALLOWED = {"positive", "neutral", "negative"}
