@@ -14,8 +14,16 @@ import numpy as np
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, f1_score
 from sklearn.model_selection import RepeatedStratifiedKFold, StratifiedKFold, train_test_split
+from sklearn.pipeline import Pipeline
 
-from run_experiments import LABELS, classifier, clean_text, load_manifest, text_features
+from run_experiments import LABELS, classifier, clean_text, load_manifest, text_feature_extractor
+
+
+def expert_models():
+    # Pass raw strings to every fit, including inner OOF fits. No shared vocabulary/IDF.
+    return [Pipeline([("tfidf", text_feature_extractor(min_df=2)), ("classifier", classifier())]),
+            Pipeline([("tfidf", text_feature_extractor(min_df=1)), ("classifier", classifier())]),
+            classifier()]
 
 
 def aligned(model, x):
@@ -56,8 +64,8 @@ def oof_base(x_text, x_ocr, x_image, y, seed, folds=4):
     split = StratifiedKFold(n_splits=folds, shuffle=True, random_state=seed)
     out = [np.zeros((len(y), 3)) for _ in range(3)]
     for n, (fit, pred) in enumerate(split.split(x_text, y), 1):
-        models = [classifier().fit(x_text[fit], y[fit]), classifier().fit(x_ocr[fit], y[fit]),
-                  classifier().fit(x_image[fit], y[fit])]
+        models = [model.fit(x[fit], y[fit]) for model, x in
+                  zip(expert_models(), (x_text, x_ocr, x_image))]
         for j, model in enumerate(models):
             out[j][pred] = aligned(model, [x_text, x_ocr, x_image][j][pred])
         print(f"gate OOF fold {n}/{folds}", flush=True)
@@ -66,7 +74,7 @@ def oof_base(x_text, x_ocr, x_image, y, seed, folds=4):
 
 def fit_gate(x_text, x_ocr, x_image, y, quality, seed):
     oof = oof_base(x_text, x_ocr, x_image, y, seed)
-    # target is the expert that is correct; fall back to class prediction if no expert is correct
+    # Choose the most confident correct expert; keep the text-expert fallback when all fail.
     preds = [np.asarray(LABELS)[p.argmax(1)] for p in oof]
     target = np.zeros(len(y), dtype=int)
     for i in range(len(y)):
@@ -100,15 +108,16 @@ def main():
         raw = [zf.read(f"{root}data/{r['guid']}.txt").decode("utf-8", errors="replace") for r in train_rows + test_rows]
     all_ids = [r["guid"] for r in train_rows + test_rows]; ix = {g: i for i, g in enumerate(ids)}
     select = np.asarray([ix[g] for g in all_ids]); ct_all, ci_all = ct_all[select], ci_all[select]
-    text_all = [clean_text(t) for t in raw]; ocr_all = [clean_text(ocr_by_id.get(g, "")) for g in all_ids]
+    text_all = np.asarray([clean_text(t) for t in raw])
+    ocr_all = np.asarray([clean_text(ocr_by_id.get(g, "")) for g in all_ids])
     conf_all = np.asarray([float(conf_by_id.get(g, 0)) for g in all_ids])
     quality_all = quality_features(text_all, ocr_all, conf_all, ct_all, ci_all)
     y = np.asarray([r["tag"] for r in train_rows]); n = len(y)
-    text_tr, text_te = text_features(text_all[:n], text_all[n:])
-    ocr_tr, ocr_te = text_features(ocr_all[:n], ocr_all[n:], min_df=1)
+    text_tr, text_te = text_all[:n], text_all[n:]
+    ocr_tr, ocr_te = ocr_all[:n], ocr_all[n:]
     tr, va = train_test_split(np.arange(n), test_size=0.2, random_state=args.seed, stratify=y)
-    models = [classifier().fit(text_tr[tr], y[tr]), classifier().fit(ocr_tr[tr], y[tr]),
-              classifier().fit(ci_all[:n][tr], y[tr])]
+    models = [model.fit(x[tr], y[tr]) for model, x in
+              zip(expert_models(), (text_tr, ocr_tr, ci_all[:n]))]
     gate, meta = fit_gate(text_tr[tr], ocr_tr[tr], ci_all[:n][tr], y[tr], quality_all[:n][tr], args.seed)
     mixed, weights, probs = predict(gate, models, [text_tr[va], ocr_tr[va], ci_all[:n][va]], quality_all[:n][va])
     yva = y[va]; results = {"quality_gate": metric(yva, np.asarray(LABELS)[mixed.argmax(1)])}
@@ -118,23 +127,38 @@ def main():
     for boost in (1.05, 1.10, 1.15):
         adj = mixed.copy(); adj[:, LABELS.index("neutral")] *= boost
         results[f"quality_gate_neutral_{boost:g}"] = metric(yva, np.asarray(LABELS)[adj.argmax(1)])
-    selected = max((k for k, v in results.items() if isinstance(v, dict) and "macro_f1" in v),
+    selected = max((k for k, v in results.items() if k.startswith("quality_gate") and isinstance(v, dict) and "macro_f1" in v),
                    key=lambda k: results[k]["macro_f1"])
+    validation_predictions = np.asarray(LABELS)[mixed.argmax(1)]
+    if selected.startswith("quality_gate_neutral_"):
+        calibrated = mixed.copy()
+        calibrated[:, LABELS.index("neutral")] *= float(selected.rsplit("_", 1)[1])
+        validation_predictions = np.asarray(LABELS)[calibrated.argmax(1)]
     # Repeat CV uses the same quality aware gate without test labels.
     outer = RepeatedStratifiedKFold(n_splits=5, n_repeats=args.repeats, random_state=args.seed)
     fold_scores = []; fixed_fold_scores = []
+    repeat_predictions = [{"gold": [], "gate": [], "fixed": [], "guids": []} for _ in range(args.repeats)]
     for split_no, (fit, test) in enumerate(outer.split(text_tr, y)):
         gate_i, _ = fit_gate(text_tr[fit], ocr_tr[fit], ci_all[:n][fit], y[fit], quality_all[:n][fit], args.seed + split_no)
-        ms = [classifier().fit(text_tr[fit], y[fit]), classifier().fit(ocr_tr[fit], y[fit]), classifier().fit(ci_all[:n][fit], y[fit])]
+        ms = [model.fit(x[fit], y[fit]) for model, x in
+              zip(expert_models(), (text_tr, ocr_tr, ci_all[:n]))]
         p, _, _ = predict(gate_i, ms, [text_tr[test], ocr_tr[test], ci_all[:n][test]], quality_all[:n][test])
         fold_scores.append(metric(y[test], np.asarray(LABELS)[p.argmax(1)]))
         base_probs = [aligned(m, x) for m, x in zip(ms, [text_tr[test], ocr_tr[test], ci_all[:n][test]])]
         fixed_probs = 0.25*base_probs[0] + 0.25*base_probs[1] + 0.50*base_probs[2]
         fixed_fold_scores.append(metric(y[test], np.asarray(LABELS)[fixed_probs.argmax(1)]))
-    cv_mean = float(np.mean([x["macro_f1"] for x in fold_scores])); cv_std = float(np.std([x["macro_f1"] for x in fold_scores], ddof=1))
-    fixed_cv_mean = float(np.mean([x["macro_f1"] for x in fixed_fold_scores]))
-    fixed_cv_std = float(np.std([x["macro_f1"] for x in fixed_fold_scores], ddof=1))
-    full_models = [classifier().fit(text_tr, y), classifier().fit(ocr_tr, y), classifier().fit(ci_all[:n], y)]
+        block = repeat_predictions[split_no // 5]
+        block["gold"].extend(y[test].tolist())
+        block["gate"].extend(np.asarray(LABELS)[p.argmax(1)].tolist())
+        block["fixed"].extend(np.asarray(LABELS)[fixed_probs.argmax(1)].tolist())
+        block["guids"].extend([all_ids[i] for i in test])
+    repeat_results = [{"repeat": i + 1, "gate": metric(b["gold"], b["gate"]),
+                       "fixed": metric(b["gold"], b["fixed"])} for i, b in enumerate(repeat_predictions)]
+    cv_mean = float(np.mean([r["gate"]["macro_f1"] for r in repeat_results]))
+    cv_std = float(np.std([r["gate"]["macro_f1"] for r in repeat_results], ddof=1))
+    fixed_cv_mean = float(np.mean([r["fixed"]["macro_f1"] for r in repeat_results]))
+    fixed_cv_std = float(np.std([r["fixed"]["macro_f1"] for r in repeat_results], ddof=1))
+    full_models = [model.fit(x, y) for model, x in zip(expert_models(), (text_tr, ocr_tr, ci_all[:n]))]
     full_gate, full_meta = fit_gate(text_tr, ocr_tr, ci_all[:n], y, quality_all[:n], args.seed)
     ptest, _, _ = predict(full_gate, full_models, [text_te, ocr_te, ci_all[n:]], quality_all[n:])
     if selected.startswith("quality_gate_neutral_"):
@@ -142,15 +166,19 @@ def main():
     pred = np.asarray(LABELS)[ptest.argmax(1)]
     with (out / "ocr_quality_test_predictions.csv").open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=["guid", "tag"]); w.writeheader(); w.writerows({"guid": r["guid"], "tag": p} for r, p in zip(test_rows, pred))
-    with (out / "test_predictions.csv").open("w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=["guid", "tag"]); w.writeheader(); w.writerows({"guid": r["guid"], "tag": p} for r, p in zip(test_rows, pred))
     result = {"seed": args.seed, "validation_size": len(va), "models": results, "selected_model": selected,
+              "preprocessing": "Vocabulary and IDF fitted inside every outer training split and inner OOF fit",
+              "cv_aggregation": "Pool five held-out folds per repeat, then report mean/sample SD over repeats",
+              "validation_guids": [all_ids[i] for i in va], "validation_gold": yva.tolist(),
+              "validation_predictions": validation_predictions.tolist(),
+              "repeats_detail": repeat_results, "prediction_blocks": repeat_predictions,
               "repeated_cv_macro_f1_mean": cv_mean, "repeated_cv_macro_f1_std": cv_std,
               "fixed_repeated_cv_macro_f1_mean": fixed_cv_mean,
               "fixed_repeated_cv_macro_f1_std": fixed_cv_std,
               "gate_meta": meta, "test_prediction_count": len(pred)}
     (out / "ocr_quality_gate_results.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
-    print(json.dumps(result, indent=2), flush=True)
+    print(json.dumps({k: v for k, v in result.items() if k not in
+                      {"validation_guids", "validation_gold", "validation_predictions", "prediction_blocks"}}, indent=2), flush=True)
 
 
 if __name__ == "__main__": main()

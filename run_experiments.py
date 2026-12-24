@@ -20,6 +20,7 @@ from PIL import Image, ImageEnhance, ImageOps
 from scipy.sparse import csr_matrix, hstack, vstack
 from sklearn.calibration import CalibratedClassifierCV
 from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.pipeline import FeatureUnion
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, f1_score
 from sklearn.model_selection import train_test_split
@@ -128,14 +129,26 @@ def get_image_features(zf, root, guids, cache_path, archive_path):
     return matrix
 
 
-def text_features(train_texts, other_texts, min_df=2):
+def text_feature_extractor(min_df=2):
     word = TfidfVectorizer(ngram_range=(1, 2), min_df=min_df, max_features=90000,
                            sublinear_tf=True, strip_accents="unicode", token_pattern=r"(?u)\b\w+\b")
     char = TfidfVectorizer(analyzer="char", ngram_range=(3, 5), min_df=min_df,
                            max_features=110000, sublinear_tf=True, strip_accents="unicode")
-    train = hstack([word.fit_transform(train_texts), char.fit_transform(train_texts)], format="csr")
-    other = hstack([word.transform(other_texts), char.transform(other_texts)], format="csr")
-    return train, other
+    return FeatureUnion([("word", word), ("char", char)])
+
+
+def text_features(train_texts, other_texts, min_df=2):
+    extractor = text_feature_extractor(min_df)
+    return extractor.fit_transform(train_texts).tocsr(), extractor.transform(other_texts).tocsr()
+
+
+def augmented_fusion_training(text, image, augmented_image, labels, weight=0.35):
+    """Duplicate paired training rows, preserving original/augmented sample order."""
+    if text.shape[0] != len(labels) or image.shape != augmented_image.shape or image.shape[0] != len(labels):
+        raise ValueError("Text, image, augmentation and labels must describe the same training rows")
+    features = hstack([vstack([text, text], format="csr"),
+                       csr_matrix(np.vstack([image, augmented_image]) * weight)], format="csr")
+    return features, np.concatenate([labels, labels])
 
 
 def classifier(c=2.0):
@@ -276,10 +289,7 @@ def main():
         for j, source_idx in enumerate(train_idx):
             with Image.open(io.BytesIO(zf.read(f"{root}data/{guids[source_idx]}.jpg"))) as im:
                 aug_features[j] = augmented_image_vector(im, j)
-        aug_tx = vstack([tx, tx], format="csr")
-        aug_im = np.vstack([im_train, aug_features])
-        aug_y = np.concatenate([y_train, y_train])
-        aug_train = hstack([aug_tx, csr_matrix(np.vstack([im_train, aug_features]) * 0.35)], format="csr")
+        aug_train, aug_y = augmented_fusion_training(tx, im_train, aug_features, y_train)
         aug_val = hstack([vx, csr_matrix(im_val * 0.35)], format="csr")
         aug_model = classifier().fit(aug_train, aug_y)
         aug_prob = aug_model.predict_proba(aug_val)
@@ -338,8 +348,7 @@ def main():
                 for j, guid in enumerate(guids):
                     with Image.open(io.BytesIO(zf.read(f"{root}data/{guid}.jpg"))) as im:
                         aug_full[j] = augmented_image_vector(im, j)
-                model_train = hstack([full_tx, full_tx, csr_matrix(np.vstack([full_im, aug_full]) * 0.35)], format="csr")
-                model_y = np.concatenate([labels, labels])
+                model_train, model_y = augmented_fusion_training(full_tx, full_im, aug_full, labels)
                 model_test = hstack([full_test_tx, csr_matrix(test_im * 0.35)], format="csr")
             else:
                 weight = float(best_name.rsplit("w", 1)[1])

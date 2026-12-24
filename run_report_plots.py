@@ -66,6 +66,40 @@ def ocr_groups():
     fig.tight_layout(); fig.savefig(OUT / "ocr_subgroup_comparison.png", dpi=200); plt.close(fig)
 
 
+def quality_gate_summary():
+    data = json.loads((OUT / "ocr_quality_gate_results.json").read_text(encoding="utf-8"))
+    gate = data["models"][data["selected_model"]]["macro_f1"]
+    fixed = data["models"]["fixed_text_ocr_image"]["macro_f1"]
+    paragraph = (
+        "质量感知门控加入 OCR 置信度、非空标记、长度、原文与 OCR 词项重合度及 CLIP 图文相似度。"
+        "文本与 OCR 的词表和 IDF 均只在当前训练分区拟合；内层 OOF 也分别重拟合，避免验证特征泄漏。"
+        f"修正后，门控（含验证集选择的校准）macro-F1 为 {gate:.4f}，"
+        f"相同三专家固定融合为 {fixed:.4f}。"
+        f"三次重复五折中，未校准门控的合并 OOF macro-F1 为 {data['repeated_cv_macro_f1_mean']:.4f}"
+        f" $\\pm$ {data['repeated_cv_macro_f1_std']:.4f}，"
+        f"同专家固定融合为 {data['fixed_repeated_cv_macro_f1_mean']:.4f}"
+        f" $\\pm$ {data['fixed_repeated_cv_macro_f1_std']:.4f}。"
+        "均值和样本标准差按三次重复统计，不混用十五折的离散度。"
+        "该对照用于评估当前质量特征，不将单次验证集表现外推为普遍优势。"
+    )
+    (OUT / "quality_gate_summary.tex").write_text(paragraph, encoding="utf-8")
+
+
+def baseline_values():
+    models = json.loads((OUT / "validation_results.json").read_text(encoding="utf-8"))["models"]
+    augmented = models["early_fusion_augmented"]
+    baseline = models["early_fusion_w0.35"]
+    values = {"AugAccuracy": f"{augmented['accuracy']:.4f}",
+              "AugMacroFone": f"{augmented['macro_f1']:.4f}",
+              "AugNeutralFone": f"{augmented['per_class_f1']['neutral']:.3f}",
+              "AugBaseAccuracy": f"{baseline['accuracy']:.4f}",
+              "AugBaseMacroFone": f"{baseline['macro_f1']:.4f}",
+              "AugAccuracyDelta": f"{augmented['accuracy'] - baseline['accuracy']:+.4f}",
+              "AugMacroDelta": f"{augmented['macro_f1'] - baseline['macro_f1']:+.4f}"}
+    (OUT / "baseline_values.tex").write_text("\n".join(
+        f"\\newcommand{{\\{name}}}{{{value}}}" for name, value in values.items()), encoding="utf-8")
+
+
 if __name__ == "__main__":
-    OUT.mkdir(exist_ok=True); model_comparison(); oof_distribution(); ocr_groups()
+    OUT.mkdir(exist_ok=True); model_comparison(); oof_distribution(); ocr_groups(); quality_gate_summary(); baseline_values()
     print("Generated report figures")

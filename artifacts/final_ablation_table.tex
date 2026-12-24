@@ -1,0 +1,18 @@
+\begin{table}[H]
+\centering
+\caption{最终模型的固定配置消融（不重新调权重或校准系数）}
+\begin{tabular}{lrrr}
+\toprule
+输入或结构 & Accuracy & Macro-F1 & Neutral-F1\\
+\midrule
+最终模型 & 0.7612 & 0.6686 & 0.443\\
+去除 OCR 内容 & 0.7425 & 0.6550 & 0.446\\
+去除 CLIP 文本分支 & 0.7450 & 0.6474 & 0.415\\
+去除 CLIP 图像分支（保留 OCR） & 0.7113 & 0.6057 & 0.380\\
+只输入帖子文本 & 0.7013 & 0.5977 & 0.377\\
+只输入图像（OCR+CLIP 图像） & 0.6663 & 0.5826 & 0.369\\
+仅 CLIP 图像 & 0.6750 & 0.6081 & 0.400\\
+去除 neutral 校准 & 0.7625 & 0.6617 & 0.423\\
+\bottomrule
+\end{tabular}
+\end{table}

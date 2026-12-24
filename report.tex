@@ -22,6 +22,7 @@
 \captionsetup{font=small,labelfont=bf,labelsep=quad}
 \lstset{basicstyle=\ttfamily\footnotesize,numbers=left,numberstyle=\tiny\color{gray},frame=single,breaklines=true,tabsize=4,showstringspaces=false,keywordstyle=\color{blue},commentstyle=\color{gray},stringstyle=\color{teal},xleftmargin=1em}
 \pagestyle{fancy}
+\setlength{\headheight}{15pt}
 \fancyhf{}
 \fancyhead[C]{实验报告}
 \fancyfoot[C]{\thepage}
@@ -29,6 +30,7 @@
 \hypersetup{colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue}
 
 \newcommand{\githuburl}{\href{https://github.com/shixuhui-ops/exp5-multimodal-sentiment-10245501467}{\nolinkurl{github.com/shixuhui-ops/exp5-multimodal-sentiment-10245501467}}}
+\input{artifacts/baseline_values.tex}
 \begin{document}
 \begin{center}
 {\heiti\zihao{2} 实验五：多模态情感分析}
@@ -67,7 +69,7 @@
 传统图像单模态 & 0.4113 & 0.3662 & 0.234\\
 传统早期融合 & 0.6775 & 0.5688 & 0.331\\
 传统晚期融合+校准 & 0.6775 & 0.5826 & 0.387\\
-传统早期融合+图像增强 & 0.6825 & 0.5624 & 0.305\\
+传统早期融合+图像增强 & \AugAccuracy{} & \AugMacroFone{} & \AugNeutralFone{}\\
 CLIP 文本单模态 & 0.6763 & 0.5889 & 0.340\\
 CLIP 图像单模态 & 0.6775 & 0.6085 & 0.397\\
 CLIP 早期融合 & 0.7100 & 0.6343 & 0.398\\
@@ -94,7 +96,7 @@ BLIP 晚期融合 & 0.7138 & 0.6164 & 0.412\\
 \caption{主要模型验证集 macro-F1 对比}
 \end{figure}
 \begin{samepage}
-CLIP 晚期融合使用图像概率权重 0.35，并将 neutral 概率乘以 1.10，在验证集 macro-F1 为 0.6533。进一步的 OOF 动态门控只在两个分支预测不同的样本上学习文本权重，并在同一验证集搜索轻微 neutral 校准，macro-F1 达到 0.6546、accuracy 0.7375，保留为门控对照。动态权重均值为 0.602，标准差为 0.138，说明权重确实随样本变化。清洗文本使传统文本 macro-F1 提升 0.0106。图像增强令传统早期融合 accuracy 增加 0.0012，但 macro-F1 下降 0.0064，因此不用于最终预测。
+CLIP 晚期融合使用图像权重 0.35、neutral 乘数 1.10，macro-F1 为 0.6533。OOF 动态门控只在分支预测冲突时学习文本权重，经验证集选择校准后 macro-F1 为 0.6546、accuracy 为 0.7375。文本权重均值 0.602、标准差 0.138，说明权重随样本变化。清洗文本使传统文本 macro-F1 提升 0.0106。图像增强以相同图像权重 0.35 对照：accuracy 从 \AugBaseAccuracy{} 变为 \AugAccuracy{}，macro-F1 从 \AugBaseMacroFone{} 变为 \AugMacroFone{}，未改善主指标，故不用于最终预测。
 \end{samepage}
 
 \begin{table}[h]
@@ -115,7 +117,7 @@ OOF 动态门控 & \textbf{0.6447} & 0.0039\\
 
 OCR 拓展中，4,511 张图片有 2,043 张检测到文字，非空率为 45.3\%，非空结果平均置信度为 0.779。OCR 单模态 macro-F1 为 0.3478，帖子原文与 OCR 拼接为 0.5861。将原文与 OCR 联合文本分类概率和 CLIP 图像概率各以 0.5 融合，达到 0.6560，超过动态门控的 0.6546；原文、OCR、图像分别建模的三路晚期融合最高为 0.6517。联合文本编码优于该三路加权方案，但尚不能单凭分数判定原因。下文将联合文本与 CLIP 图像的融合简称为 OCR+CLIP。
 
-质量感知门控进一步加入 OCR 置信度、非空标记、OCR 长度、原文-OCR 词项重合度和 CLIP 图文相似度。课程验证集 macro-F1 为 0.6414，低于 OCR 文本+CLIP 图像固定融合的 0.6560；重复交叉验证 macro-F1 为 0.6299，也低于对应固定融合的 0.6379。该结果说明质量信号在当前数据规模和 OCR 噪声下不足以可靠学习样本级权重，因此保留为有实验支撑的负结果，最终预测使用上述概率集成模型。
+\input{artifacts/quality_gate_summary.tex}
 
 OCR 区域裁剪实验将所有检测框合并为文字区域并重新编码。区域 CLIP 单独分类 macro-F1 为 0.5585，低于整图 CLIP；文本+区域图像为 0.6189。将区域特征作为第三路加入文本+整图融合后达到 0.6472，仍低于 OCR 文本+整图 CLIP 的 0.6560，说明当前检测框裁剪会丢失场景上下文。该结果作为结构性负结果保留，最终预测不采用裁剪特征。
 
@@ -173,7 +175,22 @@ OCR+CLIP & 0.6518 $\pm$ 0.0003 & 0.7412 $\pm$ 0.0014\\
 
 
 
+\clearpage
 \section{消融与错误分析}
+\subsection{最终模型结构与受控消融}
+最终模型包含三个实际分类分支：联合帖子文本与 OCR 的 TF-IDF 分类概率 $p_J$、CLIP 原文分类概率 $p_T$、CLIP 整图分类概率 $p_I$。报告中的三个集成分量并非独立模型：CLIP 晚期融合为 $0.65p_T+0.35p_I$，OCR+CLIP 为 $0.5p_J+0.5p_I$。因此选定的最终概率可展开为
+\[
+p=0.25p_J+0.25(0.65p_T+0.35p_I)+0.50(0.5p_J+0.5p_I)
+=0.50p_J+0.1625p_T+0.3375p_I.
+\]
+随后仅将 neutral 分量乘以 1.05，再取最大概率类别。联合 TF-IDF 保留帖子和图中文字的词项，CLIP 原文与整图分支提供预训练语义信息；概率融合便于分别检验各分支贡献。
+
+\input{artifacts/final_ablation_table.tex}
+所有消融共享相同 3,200/800 划分、分类器和预处理，移除分支后仅归一化剩余权重，不重新调参。去除 OCR 时重训不含 OCR 内容的联合文本分支；只输入帖子文本时同时去掉 OCR 和 CLIP 图像。只输入图像时移除帖子原文和 CLIP 文本，保留从图像提取的 OCR 及 CLIP 图像；另列仅 CLIP 图像，避免把保留 OCR 的消融称作纯文本。所有实验沿用 neutral 乘数 1.05，最后一行单独移除校准。这些是已用于模型选择的验证集上的描述性结果，不构成新的独立泛化估计。
+
+完整模型比只输入帖子文本、只输入图像的 macro-F1 分别高 0.0709、0.0860；去除 OCR 后下降 0.0137，去除 CLIP 图像后下降 0.0629，支持当前配置下两类图像信息的贡献。但图像单独输入时，OCR+CLIP 的 0.5826 低于仅 CLIP 图像的 0.6081，说明 OCR 不是在所有输入条件下都有益。去除校准令 accuracy 略增、macro-F1 下降，反映校准改善少数类的取舍。
+
+\subsection{单模态对照与具体误判}
 单模态消融显示，传统文本与图像的 macro-F1 分别为 0.5643 和 0.3662；CLIP 文本与图像分别为 0.5889 和 0.6085；BLIP 描述为 0.5010。CLIP 早期融合为 0.6343，晚期融合为 0.6472；BLIP 描述与原文联合后为 0.6004，晚期融合为 0.6164。CLIP 零样本提示仅为 0.3202，当前数据上监督式嵌入分类更有效。
 
 neutral 是持续的难点，训练集该类仅占 10.5\%。传统融合的 neutral-F1 为 0.387，CLIP 校准基线为 0.444，最终集成为 0.443。最终集成在 84 条 neutral 验证样本中正确识别 37 条，23 条误判为 negative、24 条误判为 positive。bad case 抽查发现，neutral 中既有新闻、商品描述等缺少明显情绪的文本，也有强烈情绪词和标签冲突的样本，提示可能存在标签噪声和语义歧义。基于该观察搜索少数类概率校准，并保留对照结果。
@@ -192,10 +209,14 @@ positive & 57 & 30 & 391\\
 \end{tabular}
 \end{table}
 
+\input{artifacts/final_case_analysis.tex}
+
 \section{实现问题、改进与复现}
 实现中发现并修复三处问题：其一，当前 scikit-learn 版本的 liblinear 求解器不支持三分类，改为 lbfgs；其二，增强副本需要按样本维度纵向复制，最初误按特征维度拼接导致矩阵行数不一致，改用稀疏矩阵纵向堆叠；其三，当前 Transformers 的 CLIP 特征接口返回带池化输出对象，改用模型联合前向输出中的 text/image embeddings。特征缓存避免重复读取图片和重新生成 BLIP 描述。
 
-项目代码、环境依赖、运行说明和报告源文件见首页仓库。README 提供完整命令及一键复跑入口，覆盖全部实验、OOF、统计检验、绘图、两次报告编译和打包检查。最终预测来自概率集成，保持 511 条测试样本原顺序；打包器核对预测来源，检查器核对 PDF、源代码和 OOF 指标。本次复跑复用已有特征缓存，不等同于空缓存重建环境。原始数据和预训练权重不纳入仓库。
+另修复了提交包遗漏 .gitignore 和规范预测源文件导致复现、校验入口失败的问题；打包时现在包含完整运行输入，校验器逐项比较归档内容。增强训练与全量重训共用纵向堆叠函数。OCR 质量门控曾在划分前拟合全部训练文本的 TF-IDF，现改为原始文本进入 Pipeline，在外层训练折和内层 OOF 折内分别拟合词表与 IDF，并重新报告结果。回归检查覆盖配对增强、各 OOF 折独有词项的隔离、消融权重和打包清单。
+
+项目代码、环境依赖、运行说明和报告源文件见首页仓库。README 提供完整命令及一键复跑入口，覆盖全部实验、OOF、最终消融、案例图、统计检验、绘图、两次报告编译和打包检查。最终预测保持 511 条测试样本原顺序；检查器核对 PDF、全部打包文件及保存的预测指标。复跑复用已有特征缓存，不等同于空缓存重建环境。提交包只包含案例分析摘录和缩略图，不附课程原始图片、文本文件或预训练权重。
 
 \section{参考资料}
 \begin{enumerate}

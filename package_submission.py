@@ -11,6 +11,7 @@ from finalize_report_pdf import finalize_report
 
 ROOT = Path(__file__).resolve().parent
 FILES = [
+    Path(".gitignore"),
     Path("README.md"),
     Path("requirements.txt"),
     Path("run_experiments.py"),
@@ -19,6 +20,8 @@ FILES = [
     Path("run_ocr_experiments.py"),
     Path("run_reproduction.py"),
     Path("verify_submission.py"),
+    Path("test_regressions.py"),
+    Path("run_final_analysis.py"),
     Path("finalize_report_pdf.py"),
     Path("report.tex"),
     Path("package_submission.py"),
@@ -48,6 +51,15 @@ FILES = [
     Path("artifacts/ocr_subgroup_comparison.png"),
     Path("artifacts/probability_ensemble_validation.csv"),
     Path("artifacts/validation_results.json"),
+    Path("artifacts/probability_ensemble_test_predictions.csv"),
+    Path("artifacts/final_ablation_results.json"),
+    Path("artifacts/final_ablation_predictions.csv"),
+    Path("artifacts/final_error_cases.json"),
+    Path("artifacts/final_error_cases.png"),
+    Path("artifacts/final_ablation_table.tex"),
+    Path("artifacts/final_case_analysis.tex"),
+    Path("artifacts/quality_gate_summary.tex"),
+    Path("artifacts/baseline_values.tex"),
 ]
 ALLOWED = {"positive", "neutral", "negative"}
 
@@ -56,6 +68,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path,
                         default=ROOT.parent / "10245501467-师旭辉-实验五.zip")
+    parser.add_argument("--data-zip", type=Path, default=ROOT.parent / "project5.zip")
     args = parser.parse_args()
     missing = [str(ROOT / name) for name in FILES if not (ROOT / name).is_file()]
     if missing:
@@ -68,13 +81,11 @@ def main():
     with (ROOT / "artifacts/test_predictions.csv").open(encoding="utf-8", newline="") as f:
         if list(csv.DictReader(f)) != rows:
             raise ValueError("test_predictions.csv does not match the final ensemble. Run run_probability_ensemble.py last.")
-    data_zip = ROOT.parent / "project5.zip"
-    if data_zip.is_file():
-        with zipfile.ZipFile(data_zip) as dataset:
-            manifest = next(n for n in dataset.namelist() if n.endswith("/test_without_label.txt"))
-            expected = list(csv.DictReader(io.StringIO(dataset.read(manifest).decode("utf-8-sig"))))
-        if [r["guid"] for r in rows] != [r["guid"] for r in expected]:
-            raise ValueError("Prediction IDs/count/order differ from the official test manifest")
+    with zipfile.ZipFile(args.data_zip) as dataset:
+        manifest = next(n for n in dataset.namelist() if n.endswith("/test_without_label.txt"))
+        expected = list(csv.DictReader(io.StringIO(dataset.read(manifest).decode("utf-8-sig"))))
+    if [r["guid"] for r in rows] != [r["guid"] for r in expected]:
+        raise ValueError("Prediction IDs/count/order differ from the official test manifest")
     archive = args.output.resolve()
     finalize_report(ROOT / "artifacts/report.pdf")
     archive.parent.mkdir(parents=True, exist_ok=True)

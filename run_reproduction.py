@@ -17,10 +17,18 @@ import time
 ROOT = Path(__file__).resolve().parent
 
 
+def source_files(root):
+    candidates = set(root.glob("*.py")) | set(root.glob("requirements*.txt"))
+    candidates.update(root / name for name in ("README.md", "report.tex", ".gitignore"))
+    return sorted(p for p in candidates if p.is_file())
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--data-zip", type=Path, required=True)
     parser.add_argument("--offline", action="store_true", help="Require already downloaded Hugging Face model cache")
+    parser.add_argument("--submission-zip", type=Path,
+                        default=ROOT.parent / "10245501467-师旭辉-实验五.zip")
     args = parser.parse_args()
     archive = args.data_zip.resolve()
     if not archive.is_file():
@@ -37,7 +45,9 @@ def main():
     if args.offline:
         environment["HF_HUB_OFFLINE"] = "1"
         environment["TRANSFORMERS_OFFLINE"] = "1"
-    steps = [("syntax", [sys.executable, "-m", "py_compile", *[p.name for p in sorted(ROOT.glob("*.py"))]])]
+    submission = args.submission_zip.resolve()
+    steps = [("syntax", [sys.executable, "-m", "py_compile", *[p.name for p in sorted(ROOT.glob("*.py"))]]),
+             ("regressions", [sys.executable, "-m", "unittest", "-v", "test_regressions"])]
     for script, flags in [
         ("run_experiments.py", []),
         ("run_pretrained_experiments.py", ["--models", "all"]),
@@ -46,6 +56,7 @@ def main():
         ("run_ocr_quality_gate.py", ["--repeats", "3"]),
         ("run_ocr_crop_clip.py", []),
         ("run_probability_ensemble.py", []),
+        ("run_final_analysis.py", []),
         ("run_ensemble_oof_cv.py", ["--repeats", "3", "--folds", "5"]),
         ("run_nested_ensemble_oof.py", ["--repeats", "3", "--outer-folds", "5", "--inner-folds", "3"]),
     ]:
@@ -55,8 +66,9 @@ def main():
         ("plots", [sys.executable, "run_report_plots.py"]),
         ("latex_pass1", [latex, "-interaction=nonstopmode", "-halt-on-error", "-output-directory=artifacts", "report.tex"]),
         ("latex_pass2", [latex, "-interaction=nonstopmode", "-halt-on-error", "-output-directory=artifacts", "report.tex"]),
-        ("package", [sys.executable, "package_submission.py"]),
-        ("final_checks", [sys.executable, "verify_submission.py", "--data-zip", str(archive)]),
+        ("package", [sys.executable, "package_submission.py", "--data-zip", str(archive), "--output", str(submission)]),
+        ("final_checks", [sys.executable, "verify_submission.py", "--data-zip", str(archive),
+                          "--submission-zip", str(submission)]),
     ])
     cache_files = ["image_features.npz", "clip_embeddings.npz", "blip_captions.json",
                    "ocr_text.json", "clip_crop_embeddings.npz"]
@@ -67,8 +79,7 @@ def main():
             name = distribution.metadata.get("Name", "")
             if name.lower().replace("_", "-") in {"torch", "torchvision", "transformers", "rapidocr-onnxruntime", "onnxruntime"}:
                 optional_packages[name] = distribution.version
-    sources = sorted(set(ROOT.glob("*.py")) | set(ROOT.glob("requirements*.txt"))
-                     | {ROOT / "README.md", ROOT / "report.tex", ROOT / ".gitignore"})
+    sources = source_files(ROOT)
     source_hashes = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sources}
     report = {"started_utc": datetime.now(timezone.utc).isoformat(),
               "python": sys.version, "platform": platform.platform(),

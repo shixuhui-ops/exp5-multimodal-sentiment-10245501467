@@ -1,0 +1,56 @@
+{
+  "started_utc": "2026-12-24T13:28:35.856942+00:00",
+  "status": "passed",
+  "review_directory": "D:\\Users\\\u5e08\u65ed\u8f89\\Desktop\\\u5f53\u4ee3\u4eba\u5de5\u667a\u80fd\\\u5b9e\u9a8c5\\artifacts\\submission_review_20261224_212835",
+  "input_archive_sha256": "7c3f4eb80a3232a9bee40810cab9d44978e67a50c9d2519f08fed644fcfc7956",
+  "scope": "Full README workflow from extracted submission source; existing feature/model caches and installed dependencies reused; not a fresh dependency installation or fresh feature extraction",
+  "extracted_existing_results": "passed",
+  "completed_utc": "2026-12-24T13:45:22.508113+00:00",
+  "output_archive_sha256": "294f961e716d8b23f7a076bb4e3eab3b55aeef8fbf1f15e3b8eec282276d0581",
+  "full_workflow": "passed",
+  "source_files_unchanged": true,
+  "reused_caches": [
+    "image_features.npz",
+    "clip_embeddings.npz",
+    "blip_captions.json",
+    "ocr_text.json",
+    "clip_crop_embeddings.npz"
+  ],
+  "postprocessing_verification": {
+    "completed_utc": "2026-12-24T13:45:22.508113+00:00",
+    "changed_sources": {
+      ".gitignore": "05d1c416020c4c3cd479de9b3de15a15fe11ff891015014a86ab1c7448095286",
+      "package_submission.py": "3b04f71def493b3cf65c99e57d2ebf54b7da35a689654c6d16d06a828793893a",
+      "README.md": "33a665843aeb76162b27240c6e72571752b914e736c5201579f0c0ff81fbc388",
+      "report.tex": "95648228acc7c10dc2edfafcd5eb05d4ae541bd1391ebf471d16276c8e4d6c06",
+      "run_report_plots.py": "dda997994f0c694ef9cf582d0d339000582937a819a6ebb7c3d36fd9bac7d938",
+      "verify_submission.py": "3f8667d07459718237d83889eaff5f19dc13bfafe75c5450904f6d09d73a855d"
+    },
+    "reason": "Generate augmentation values from rerun JSON and compare augmentation at equal image weight; strengthen PDF checks; rebuild final report and archive",
+    "training_sources_unchanged": true,
+    "stages": [
+      "regressions",
+      "plots_and_generated_report_values",
+      "latex_pass1",
+      "latex_pass2",
+      "package",
+      "final_checks"
+    ],
+    "status": "passed",
+    "final_extracted_checks": [
+      {
+        "name": "regressions_after_final_extraction",
+        "exit_code": 0,
+        "log": "D:\\Users\\\u5e08\u65ed\u8f89\\Desktop\\\u5f53\u4ee3\u4eba\u5de5\u667a\u80fd\\\u5b9e\u9a8c5\\artifacts\\final_submission_check_20261224_214513\\regressions_after_final_extraction.log"
+      },
+      {
+        "name": "final_extracted_archive_integrity",
+        "exit_code": 0,
+        "log": "D:\\Users\\\u5e08\u65ed\u8f89\\Desktop\\\u5f53\u4ee3\u4eba\u5de5\u667a\u80fd\\\u5b9e\u9a8c5\\artifacts\\final_submission_check_20261224_214513\\final_extracted_archive_integrity.log"
+      }
+    ]
+  },
+  "final_archive_extracted_checks": "passed",
+  "final_archive_check_directory": "D:\\Users\\\u5e08\u65ed\u8f89\\Desktop\\\u5f53\u4ee3\u4eba\u5de5\u667a\u80fd\\\u5b9e\u9a8c5\\artifacts\\final_submission_check_20261224_214513",
+  "cold_start_tested": false
+}

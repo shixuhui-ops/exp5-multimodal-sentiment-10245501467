@@ -25,6 +25,16 @@ artifacts/*
 !artifacts/probability_ensemble_validation.csv
 !artifacts/reproduction_results.json
 !artifacts/final_checks.json
+!artifacts/final_ablation_results.json
+!artifacts/final_ablation_predictions.csv
+!artifacts/final_error_cases.json
+!artifacts/final_error_cases.png
+!artifacts/final_ablation_table.tex
+!artifacts/final_case_analysis.tex
+!artifacts/quality_gate_summary.tex
+!artifacts/submission_reproduction_check.json
+!artifacts/validation_results.json
+!artifacts/baseline_values.tex
 project5.zip
 data/
 *.log
