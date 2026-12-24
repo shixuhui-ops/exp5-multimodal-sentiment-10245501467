@@ -11,10 +11,14 @@ FILES = [
     Path("README.md"),
     Path("requirements.txt"),
     Path("run_experiments.py"),
+    Path("run_pretrained_experiments.py"),
     Path("report.tex"),
     Path("package_submission.py"),
+    Path("requirements-pretrained.txt"),
     Path("artifacts/report.pdf"),
-    Path("artifacts/test_predictions.csv"),
+    Path("artifacts/pretrained_results.json"),
+    Path("artifacts/pretrained_comparison.png"),
+    Path("artifacts/validation_results.json"),
 ]
 ALLOWED = {"positive", "neutral", "negative"}
 
@@ -27,7 +31,10 @@ def main():
     missing = [str(ROOT / name) for name in FILES if not (ROOT / name).is_file()]
     if missing:
         raise FileNotFoundError("Missing required output(s): " + ", ".join(missing))
-    with (ROOT / "artifacts/test_predictions.csv").open(encoding="utf-8", newline="") as f:
+    prediction_path = ROOT / "artifacts/pretrained_test_predictions.csv"
+    if not prediction_path.is_file():
+        prediction_path = ROOT / "artifacts/test_predictions.csv"
+    with prediction_path.open(encoding="utf-8", newline="") as f:
         rows = list(csv.DictReader(f))
     if not rows or any(row.get("tag") not in ALLOWED for row in rows):
         raise ValueError("Test predictions must contain valid sentiment labels")
@@ -37,6 +44,7 @@ def main():
     with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         for name in FILES:
             zf.write(ROOT / name, prefix + name.as_posix())
+        zf.write(prediction_path, prefix + "artifacts/test_predictions.csv")
     print(f"Created {archive} with {len(rows)} predictions and no source data")
 
 
