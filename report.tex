@@ -1,0 +1,64 @@
+\documentclass[UTF8,a4paper,11pt,fontset=fandol]{ctexart}
+\usepackage[margin=1.55cm,headheight=14pt]{geometry}
+\usepackage{amsmath,booktabs,graphicx,hyperref,array}
+\usepackage{fancyhdr}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{2pt}
+\pagestyle{fancy}\fancyhf{}\fancyhead[C]{当代人工智能｜实验五：多模态情感分析}\fancyfoot[C]{\thepage}
+\hypersetup{colorlinks=true,urlcolor=blue,linkcolor=black}
+\newcommand{\githuburl}{\texttt{（待补充：GitHub 仓库链接）}}
+
+\begin{document}
+\begin{center}
+{\LARGE\heiti 实验五：多模态情感分析}\par\vspace{4pt}
+学号：10245501467\qquad 姓名：师旭辉\qquad GitHub：\githuburl
+\end{center}
+
+\section{实验目标与数据}
+给定社交媒体文本及配对图片，预测 positive、neutral、negative 三类情感。数据包含 4,000 条有标签训练样本和 511 条无标签测试样本；训练标签分别为 positive 2,388 条、negative 1,193 条、neutral 419 条，类别分布明显不均衡。每个样本均有文本和图片，文件配对完整。实验按固定随机种子 2025 进行分层 80/20 训练/验证划分，所有模型使用同一划分，最终超参数选择仅依据验证集。
+
+\section{方法设计}
+文本分支将词级 unigram/bigram 与字符级 3--5 gram TF-IDF 拼接，保留 hashtag 情感词；清洗版本统一大小写、替换网址和用户名、去除开头的 RT 标记。图像分支将图片缩放至 $64\times64$，提取方向梯度直方图、HSV 颜色直方图和低分辨率 RGB 空间池化特征。类别平衡逻辑回归作为主要分类器，线性 SVM 用于分类器超参数对照。
+
+比较早期融合（拼接文本稀疏向量和加权图像特征后联合分类）与晚期融合（分别训练两模态分类器并加权融合校准概率）。针对 neutral 样本较少的问题，还在验证集上搜索 neutral 概率乘数。图像增强只作用于训练样本，包括水平翻转以及轻微亮度/颜色扰动；验证集不做增强。
+
+\section{实验结果}
+\begin{table}[h]
+\centering\small
+\caption{验证集结果（macro-F1 为主要选择指标）}
+\begin{tabular}{lrrrr}
+\toprule
+模型 & Accuracy & Macro-F1 & F1 (negative) & F1 (neutral/positive)\\
+\midrule
+文本（原始） & 0.6700 & 0.5537 & 0.594 & 0.308 / 0.759\\
+文本（清洗） & 0.6775 & 0.5643 & 0.600 & 0.326 / 0.767\\
+图像单模态 & 0.4113 & 0.3662 & 0.351 & 0.234 / 0.514\\
+早期融合，权重 0.70 & 0.6775 & 0.5688 & 0.610 & 0.331 / 0.765\\
+晚期融合，图像权重 0.35 & 0.6775 & 0.5735 & 0.594 & 0.360 / 0.766\\
+晚期融合 + neutral 校准 & 0.6775 & \textbf{0.5826} & 0.596 & \textbf{0.387} / 0.765\\
+早期融合 + 图像增强 & 0.6825 & 0.5624 & 0.612 & 0.305 / 0.770\\
+\bottomrule
+\end{tabular}
+\end{table}
+晚期融合使用图像概率权重 0.35；neutral 类概率乘数为 1.10。该设置在验证集取得最高 macro-F1 0.5826，作为最终模型。清洗文本比原始文本提升 0.0106 macro-F1。图像单模态明显较弱，但与文本融合后提供少量互补信息。增强让准确率增加 0.0012，却使 macro-F1 略降，说明该增强策略未改善少数类表现。
+
+\begin{figure}[h]
+\centering\includegraphics[width=0.72\linewidth]{artifacts/model_comparison.png}
+\caption{主要架构与预处理方案的验证集 macro-F1}
+\end{figure}
+
+\section{消融与错误分析}
+只用文本的 macro-F1 为 0.5643，只用图像为 0.3662；早期和晚期融合分别达到 0.5688 和 0.5735，校准少数类后为 0.5826。验证集 neutral 的 F1 仍最低（0.387），主要因训练集中该类仅占 10.5\%。抽查错误样本可见，neutral 中既有新闻、商品描述等缺少明显情绪的文本，也有带有 “\#terrified”“\#horrified” 等强情感词的样本；部分错误反映标签与词面线索冲突或内容本身含混。概率校准提升了 neutral 的召回与 F1，但准确率相对未校准晚期融合没有提高。
+
+\section{实现问题、改进与复现}
+实现中发现两处问题并修复：其一，当前 scikit-learn 版本的 liblinear 求解器不支持三分类，改为 lbfgs；其二，图像增强样本的文本特征需要按样本维度纵向复制，最初误按特征维度拼接导致矩阵行数不一致，改用稀疏矩阵纵向堆叠。特征缓存避免每次调参重复读取图片。
+
+项目用 Git 管理，代码、环境依赖、运行说明和报告源文件见仓库。运行流程：创建 Python 虚拟环境，执行 \texttt{pip install -r requirements.txt}，将课程数据包放在指定路径，再执行 \texttt{python run\_experiments.py --data-zip ../project5.zip}。脚本固定种子、输出验证指标和错误样本，并按测试文件原有顺序生成 \texttt{artifacts/test\_predictions.csv}；原始数据不纳入仓库。
+
+\section{参考资料}
+\begin{enumerate}
+\item Dalal, N. and Triggs, B. Histograms of Oriented Gradients for Human Detection. CVPR, 2005.
+\item scikit-learn developers. Feature extraction, Logistic Regression, Linear SVM and probability calibration documentation. \url{https://scikit-learn.org/stable/}
+\end{enumerate}
+
+\end{document}

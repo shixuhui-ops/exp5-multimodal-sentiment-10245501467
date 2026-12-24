@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+.venv/
+.idea/
+artifacts/*
+!artifacts/.gitkeep
+project5.zip
+data/
+*.log
