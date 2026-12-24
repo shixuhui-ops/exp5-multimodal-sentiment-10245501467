@@ -2,6 +2,8 @@
 
 学号：10245501467　姓名：师旭辉
 
+GitHub 仓库：[shixuhui-ops/exp5-multimodal-sentiment-10245501467](https://github.com/shixuhui-ops/exp5-multimodal-sentiment-10245501467)
+
 给定社交媒体文本和配对图片，预测 `positive`、`neutral`、`negative` 三类情感。项目用固定分层验证集比较文本单模态、图像单模态、早期融合和晚期融合，并分析文本清洗、图像增强及少数类阈值校准的影响。
 
 ## 数据
