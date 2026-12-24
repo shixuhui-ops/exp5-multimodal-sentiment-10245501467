@@ -29,8 +29,10 @@ FILES = [
     Path("artifacts/ocr_crop_clip_results.json"),
     Path("run_probability_ensemble.py"),
     Path("run_ensemble_oof_cv.py"),
+    Path("run_nested_ensemble_oof.py"),
     Path("artifacts/probability_ensemble_results.json"),
     Path("artifacts/ensemble_oof_cv_results.json"),
+    Path("artifacts/nested_ensemble_oof_results.json"),
     Path("artifacts/probability_ensemble_validation.csv"),
     Path("artifacts/validation_results.json"),
 ]
