@@ -12,12 +12,15 @@ FILES = [
     Path("requirements.txt"),
     Path("run_experiments.py"),
     Path("run_pretrained_experiments.py"),
+    Path("run_dynamic_gate.py"),
     Path("report.tex"),
     Path("package_submission.py"),
     Path("requirements-pretrained.txt"),
     Path("artifacts/report.pdf"),
     Path("artifacts/pretrained_results.json"),
     Path("artifacts/pretrained_comparison.png"),
+    Path("artifacts/dynamic_gate_results.json"),
+    Path("artifacts/dynamic_gate_validation_predictions.csv"),
     Path("artifacts/validation_results.json"),
 ]
 ALLOWED = {"positive", "neutral", "negative"}

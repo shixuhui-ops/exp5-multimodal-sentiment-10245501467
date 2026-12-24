@@ -41,6 +41,7 @@ CLIP 图像单模态 & 0.6775 & 0.6085 & 0.397\\
 CLIP 早期融合 & 0.7100 & 0.6343 & 0.398\\
 CLIP 晚期融合（图像权重 0.35） & 0.7275 & 0.6472 & 0.423\\
 \textbf{CLIP 晚期融合+neutral 校准} & \textbf{0.7250} & \textbf{0.6533} & \textbf{0.444}\\
+\textbf{CLIP OOF 动态门控+neutral 校准} & \textbf{0.7375} & \textbf{0.6546} & 0.431\\
 CLIP 零样本图像提示 & 0.3663 & 0.3202 & 0.106\\
 BLIP 描述单模态 & 0.5900 & 0.5010 & 0.328\\
 BLIP 描述+原文 & 0.7000 & 0.6004 & 0.379\\
@@ -48,7 +49,22 @@ BLIP 晚期融合 & 0.7138 & 0.6164 & 0.412\\
 \bottomrule
 \end{tabular}}
 \end{table}
-CLIP 晚期融合使用图像概率权重 0.35，并将 neutral 概率乘以 1.10，在验证集达到最高 macro-F1 0.6533，accuracy 为 0.7250。与未校准 CLIP 晚期融合相比，macro-F1 提升 0.0061，neutral-F1 从 0.423 提升至 0.444。清洗文本使传统文本 macro-F1 提升 0.0106。图像增强令传统早期融合 accuracy 增加 0.0012，但 macro-F1 下降 0.0064，因此不用于最终预测。
+CLIP 晚期融合使用图像概率权重 0.35，并将 neutral 概率乘以 1.10，在验证集 macro-F1 为 0.6533。进一步的 OOF 动态门控只在两个分支预测不同的样本上学习文本权重，并在同一验证集搜索轻微 neutral 校准，最终 macro-F1 达到 0.6546、accuracy 0.7375，作为最终模型。动态权重均值为 0.602，标准差为 0.138，说明权重确实随样本变化。清洗文本使传统文本 macro-F1 提升 0.0106。图像增强令传统早期融合 accuracy 增加 0.0012，但 macro-F1 下降 0.0064，因此不用于最终预测。
+
+\begin{table}[h]
+\centering\small
+\caption{重复分层五折交叉验证（3 次重复，macro-F1）}
+\begin{tabular}{lrr}
+\toprule
+融合策略 & Macro-F1 均值 & 标准差\\
+\midrule
+固定晚期融合（图像权重 0.35） & 0.6372 & 0.0034\\
+OOF 动态门控 & \textbf{0.6447} & 0.0039\\
+类别感知 stacking 门控 & 0.6223 & 0.0020\\
+\bottomrule
+\end{tabular}
+\end{table}
+动态门控重复交叉验证的 macro-F1 均值为 0.6447（标准差 0.0039），固定融合为 0.6372（标准差 0.0034）；平均 accuracy 分别为 0.7261 和 0.7131。类别感知 stacking 在本数据上较弱，因此最终采用仅在分支冲突时启用的标量门控。重复交叉验证比较使用未做 neutral 校准的固定融合，以避免把单一验证集调出的校准系数带入交叉验证结论。
 
 \begin{figure}[h]
 \centering\includegraphics[width=0.82\linewidth]{artifacts/pretrained_comparison.png}

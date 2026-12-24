@@ -30,6 +30,7 @@ README.md            # 安装、运行和实验说明
 report.tex           # 实验报告源文件
 package_submission.py # 校验结果并打包提交文件
 run_pretrained_experiments.py # CLIP 表征与 BLIP 图像描述实验
+run_dynamic_gate.py # OOF 训练的逐样本动态模态门控与重复交叉验证
 requirements-pretrained.txt # CLIP/BLIP 可选依赖
 artifacts/           # 本地生成的指标、图表、缓存和预测文件（不提交原始数据）
 ```
@@ -61,11 +62,14 @@ python run_pretrained_experiments.py --data-zip ../project5.zip --models all
 
 ```bash
 python run_pretrained_experiments.py --data-zip ../project5.zip --models all
+python run_dynamic_gate.py --data-zip ../project5.zip --repeats 3
 # requires XeLaTeX
 xelatex -interaction=nonstopmode -halt-on-error -output-directory=artifacts report.tex
 python package_submission.py
 ```
 
+动态门控根据 CLIP 文本/图像分类概率、熵、置信度间隔和预测分歧估计每条样本的文本权重。门控只用训练分区内的交叉验证预测训练，课程验证集保持独立。默认做 3 次重复、每次 5 折外层评估，每个外层训练折再用 4 折生成门控训练概率；结果写入 `artifacts/dynamic_gate_results.json`，脚本同时输出最终测试预测。
+
 ## 当前验证结果
 
-固定划分下，传统清洗文本、图像单模态、早期融合和晚期融合的 macro-F1 分别为 0.5643、0.3662、0.5688 和 0.5735。CLIP 文本、图像、早期融合、晚期融合分别为 0.5889、0.6085、0.6343 和 0.6472；neutral 概率乘以 1.10 后最佳为 **0.6533**（accuracy 0.7250）。BLIP 图像描述单模态、描述+原文和晚期融合分别为 0.5010、0.6004 和 0.6164。CLIP 零样本图像提示为 0.3202。图像增强的传统早期融合为 0.5624，未改善 macro-F1。
+固定划分下，传统清洗文本、图像单模态、早期融合和晚期融合的 macro-F1 分别为 0.5643、0.3662、0.5688 和 0.5735。CLIP 文本、图像、早期融合、晚期融合分别为 0.5889、0.6085、0.6343 和 0.6472；neutral 概率乘以 1.10 后为 0.6533。OOF 动态门控加 neutral 1.05 校准取得 **0.6546 macro-F1、0.7375 accuracy**，作为最终预测模型。重复分层五折交叉验证中，动态门控 macro-F1 为 0.6447±0.0039，固定权重融合为 0.6372±0.0034。BLIP 图像描述单模态、描述+原文和晚期融合分别为 0.5010、0.6004 和 0.6164。CLIP 零样本图像提示为 0.3202。图像增强的传统早期融合为 0.5624，未改善 macro-F1。
