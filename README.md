@@ -31,7 +31,9 @@ report.tex           # 实验报告源文件
 package_submission.py # 校验结果并打包提交文件
 run_pretrained_experiments.py # CLIP 表征与 BLIP 图像描述实验
 run_dynamic_gate.py # OOF 训练的逐样本动态模态门控与重复交叉验证
+run_ocr_experiments.py # OCR 第三模态及三路融合消融
 requirements-pretrained.txt # CLIP/BLIP 可选依赖
+requirements-ocr.txt # OCR 可选依赖
 artifacts/           # 本地生成的指标、图表、缓存和预测文件（不提交原始数据）
 ```
 
@@ -63,12 +65,17 @@ python run_pretrained_experiments.py --data-zip ../project5.zip --models all
 ```bash
 python run_pretrained_experiments.py --data-zip ../project5.zip --models all
 python run_dynamic_gate.py --data-zip ../project5.zip --repeats 3
+python run_ocr_experiments.py --data-zip ../project5.zip
 # requires XeLaTeX
 xelatex -interaction=nonstopmode -halt-on-error -output-directory=artifacts report.tex
 python package_submission.py
 ```
 
 动态门控根据 CLIP 文本/图像分类概率、熵、置信度间隔、预测分歧和原文-图片嵌入余弦相似度估计每条样本的文本权重。相似度消融与原门控共享相同 OOF 数据和验证折。门控只用训练分区内的交叉验证预测训练，课程验证集保持独立。默认做 3 次重复、每次 5 折外层评估，每个外层训练折再用 4 折生成门控训练概率；结果写入 `artifacts/dynamic_gate_results.json`，脚本同时输出最终测试预测。
+
+## OCR 第三模态
+
+`run_ocr_experiments.py` 使用 RapidOCR 从图片提取文字，比较 OCR 单模态、帖子文本+OCR、OCR+CLIP 图像，以及帖子文本+OCR+CLIP 图像三路晚期融合。OCR 结果、检测率和验证指标写入 `artifacts/ocr_results.json`；图片文字提取结果缓存到 `artifacts/ocr_text.json`。OCR 模型是可选依赖，安装后运行该脚本即可。
 
 ## 当前验证结果
 

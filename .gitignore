@@ -2,6 +2,7 @@ __pycache__/
 *.py[cod]
 .venv/
 .pretrained-libs/
+.ocr-libs/
 .idea/
 artifacts/*
 !artifacts/.gitkeep

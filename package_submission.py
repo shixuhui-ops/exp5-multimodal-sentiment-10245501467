@@ -16,11 +16,13 @@ FILES = [
     Path("report.tex"),
     Path("package_submission.py"),
     Path("requirements-pretrained.txt"),
+    Path("requirements-ocr.txt"),
     Path("artifacts/report.pdf"),
     Path("artifacts/pretrained_results.json"),
     Path("artifacts/pretrained_comparison.png"),
     Path("artifacts/dynamic_gate_results.json"),
     Path("artifacts/dynamic_gate_validation_predictions.csv"),
+    Path("artifacts/ocr_results.json"),
     Path("artifacts/validation_results.json"),
 ]
 ALLOWED = {"positive", "neutral", "negative"}
@@ -34,7 +36,9 @@ def main():
     missing = [str(ROOT / name) for name in FILES if not (ROOT / name).is_file()]
     if missing:
         raise FileNotFoundError("Missing required output(s): " + ", ".join(missing))
-    prediction_path = ROOT / "artifacts/pretrained_test_predictions.csv"
+    prediction_path = ROOT / "artifacts/ocr_test_predictions.csv"
+    if not prediction_path.is_file():
+        prediction_path = ROOT / "artifacts/pretrained_test_predictions.csv"
     if not prediction_path.is_file():
         prediction_path = ROOT / "artifacts/test_predictions.csv"
     with prediction_path.open(encoding="utf-8", newline="") as f:
