@@ -44,8 +44,6 @@ run_reproduction.py # 按完整顺序执行、记录日志并在失败时停止
 verify_submission.py # 核验最终预测、OOF 指标、PDF 与提交包
 test_regressions.py # 增强配对、内层 OOF 词表隔离、消融和打包契约回归检查
 finalize_report_pdf.py # 打包时自动嵌入缺失的中文 Unicode 字体映射
-requirements-pretrained.txt # CLIP/BLIP 可选依赖
-requirements-ocr.txt # OCR 可选依赖
 artifacts/           # 报告、结果摘要、图表与预测；大型缓存留在本地
 ```
 
@@ -61,18 +59,19 @@ artifacts/           # 报告、结果摘要、图表与预测；大型缓存留
 
 ## CLIP 与 BLIP 拓展
 
-课件将 CLIP 和 BLIP 列为可检索的融合方向。安装可选依赖后，脚本会在与主实验相同的种子和验证划分上运行 CLIP 文本/图像嵌入、CLIP 零样本图像提示、早期与晚期融合，以及 BLIP 图像描述单模态和描述+原文融合。第一次运行会从 Hugging Face 下载公开预训练权重，并缓存本地特征/描述。
+课件将 CLIP 和 BLIP 列为可检索的融合方向。安装 `requirements.txt` 并按目标平台安装 PyTorch 后，脚本会在与主实验相同的种子和验证划分上运行 CLIP 文本/图像嵌入、CLIP 零样本图像提示、早期与晚期融合，以及 BLIP 图像描述单模态和描述+原文融合。第一次运行会从 Hugging Face 下载公开预训练权重，并缓存本地特征/描述。
 
 ```bash
-# For this machine's CUDA 12.8 GPU build; use the PyTorch selector on other systems.
+# Install PyTorch/torchvision separately with the official CPU or CUDA selector
+# appropriate for the target machine. This example is for CUDA 12.8.
 python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
-python -m pip install -r requirements-pretrained.txt
+python -m pip install -r requirements.txt
 python run_pretrained_experiments.py --data-zip ../project5.zip --models all
 ```
 
-也可以用 `--models clip` 或 `--models blip` 单独运行。结果写入 `artifacts/pretrained_results.json`，最终预训练模型预测写入 `artifacts/pretrained_test_predictions.csv`。Windows 上如需 GPU 加速，请按 PyTorch 官网选择与本机 CUDA 驱动匹配的安装命令，再安装此文件中其余依赖。
+也可以用 `--models clip` 或 `--models blip` 单独运行。结果写入 `artifacts/pretrained_results.json`，最终预训练模型预测写入 `artifacts/pretrained_test_predictions.csv`。Windows 上如需 GPU 加速，请按 PyTorch 官网选择与本机 CUDA 驱动匹配的安装命令；其余 Python 依赖统一从 `requirements.txt` 安装。
 
-完整运行顺序（在仓库根目录执行；先安装以上预训练依赖，再执行 `python -m pip install -r requirements-ocr.txt`）：
+完整运行顺序（在仓库根目录执行；先按目标平台安装 PyTorch/torchvision，再执行 `python -m pip install -r requirements.txt`）：
 
 报告编译需要包含 Fandol、TeX Gyre 字体的 XeLaTeX。MiKTeX 还需安装 `adobemapping` 包（`mpm --install=adobemapping`）。打包脚本会自动为缺失映射的 Adobe-GB1 字体补入 ToUnicode，使 PDF 的中文显示、复制与检索完整；该步骤不改变字体、字号或页面布局。
 
@@ -111,7 +110,7 @@ python run_reproduction.py --data-zip /path/to/project5.zip --submission-zip /pa
 
 复现记录为 `artifacts/reproduction_results.json`，逐步日志位于 `artifacts/reproduction_logs/`，最终检查记录为 `artifacts/final_checks.json`。`--offline` 仅控制 Hugging Face；已有 OCR/图像特征和 BLIP 描述缓存会复用。缓存复跑与空缓存重新下载/提取不同，记录中明确保留这一限制。不要在最终集成之后运行其他预测实验再直接打包；打包器只接受 `probability_ensemble_test_predictions.csv`，并检查它与标准预测文件一致。
 
-提交 ZIP 解压后，先按上文安装三组依赖及 PyTorch、XeLaTeX，再从解压目录执行相同命令。ZIP 包含 `.gitignore`、两份一致的最终预测、回归检查和报告所需的全部生成片段，无需手工补文件。已有结果可以直接运行 `python verify_submission.py --data-zip /path/to/project5.zip` 核验；若同时检查归档逐文件一致性，增加 `--submission-zip /path/to/10245501467-师旭辉-实验五.zip`。校验数据始终来自显式指定的数据 ZIP，不依赖解压位置。
+提交 ZIP 解压后，先按上文安装 PyTorch/torchvision、`requirements.txt` 和 XeLaTeX，再从解压目录执行相同命令。ZIP 包含 `.gitignore`、两份一致的最终预测、回归检查和报告所需的全部生成片段，无需手工补文件。已有结果可以直接运行 `python verify_submission.py --data-zip /path/to/project5.zip` 核验；若同时检查归档逐文件一致性，增加 `--submission-zip /path/to/10245501467-师旭辉-实验五.zip`。校验数据始终来自显式指定的数据 ZIP，不依赖解压位置。
 
 仓库保留最终 PDF、结果图、结果 JSON、测试预测及复跑检查记录，便于直接核对；图像特征、OCR 全量原始文本缓存、模型权重及课程原始数据不上传。案例只保留三条分析摘录和合成缩略图，不附原始图片/文本文件。
 

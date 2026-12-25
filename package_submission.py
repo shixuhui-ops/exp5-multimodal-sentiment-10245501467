@@ -25,8 +25,6 @@ FILES = [
     Path("finalize_report_pdf.py"),
     Path("report.tex"),
     Path("package_submission.py"),
-    Path("requirements-pretrained.txt"),
-    Path("requirements-ocr.txt"),
     Path("artifacts/report.pdf"),
     Path("artifacts/pretrained_results.json"),
     Path("artifacts/pretrained_comparison.png"),
